@@ -1,6 +1,6 @@
 "use client";
 
-import { Money, Pill, TableWrap } from "@/components/ui";
+import { Money, NUM, Pill, TableWrap } from "@/components/ui";
 import { publicView } from "@/lib/ledger/compute";
 import { TODAY, useLedger } from "@/components/store";
 
@@ -37,9 +37,9 @@ export default function PublicPage() {
           { label: "結餘", value: v.totals.balance, cls: "bg-foreground text-[oklch(0.99_0_0)] shadow-[4px_4px_0_0_var(--color-primary)]" },
         ].map((s) => (
           <div key={s.label} className={`rounded-2xl border-2 border-foreground p-5 text-center ${s.cls}`}>
-            <div className="font-mono text-xs font-bold uppercase opacity-70">{s.label}</div>
+            <div className="text-xs font-medium opacity-70">{s.label}</div>
             <div className="mt-1 break-all text-4xl font-extrabold sm:text-5xl">
-              <Money value={s.value} className={s.label === "結餘" ? "text-inherit" : ""} />
+              <Money value={s.value} alert={s.label === "結餘" && s.value < 0} className={s.label === "結餘" ? "text-inherit" : ""} />
             </div>
             <div className="text-xs opacity-70">元</div>
           </div>
@@ -52,20 +52,20 @@ export default function PublicPage() {
           <thead>
             <tr>
               <th>部門</th>
-              <th className="text-right">收入預算</th>
-              <th className="text-right">實際收入</th>
-              <th className="text-right">支出預算</th>
-              <th className="text-right">實際支出</th>
+              <th className={NUM}>收入預算</th>
+              <th className={NUM}>實際收入</th>
+              <th className={NUM}>支出預算</th>
+              <th className={NUM}>實際支出</th>
             </tr>
           </thead>
           <tbody>
             {v.departments.map((d) => (
               <tr key={d.deptId}>
                 <td className="font-bold">{d.name}</td>
-                <td className="text-right"><Money value={d.budgetIncome} /></td>
-                <td className="text-right"><Money value={d.actualIncome} /></td>
-                <td className="text-right"><Money value={d.budgetExpense} /></td>
-                <td className="text-right"><Money value={d.actualExpense} /></td>
+                <td className={NUM}><Money value={d.budgetIncome} /></td>
+                <td className={NUM}><Money value={d.actualIncome} /></td>
+                <td className={NUM}><Money value={d.budgetExpense} /></td>
+                <td className={NUM}><Money value={d.actualExpense} /></td>
               </tr>
             ))}
           </tbody>
@@ -79,9 +79,9 @@ export default function PublicPage() {
             <tr>
               <th>類別</th>
               <th>收／支</th>
-              <th className="text-right">預算</th>
-              <th className="text-right">實際</th>
-              <th className="text-right">差額</th>
+              <th className={NUM}>預算</th>
+              <th className={NUM}>實際</th>
+              <th className={NUM}>差額</th>
             </tr>
           </thead>
           <tbody>
@@ -93,9 +93,9 @@ export default function PublicPage() {
                     {c.direction === "income" ? "收" : "支"}
                   </Pill>
                 </td>
-                <td className="text-right"><Money value={c.budget} /></td>
-                <td className="text-right"><Money value={c.actual} /></td>
-                <td className="text-right"><Money value={c.budget - c.actual} /></td>
+                <td className={NUM}><Money value={c.budget} /></td>
+                <td className={NUM}><Money value={c.actual} /></td>
+                <td className={NUM}><Money value={c.budget - c.actual} alert={c.budget - c.actual < 0} /></td>
               </tr>
             ))}
           </tbody>
@@ -111,17 +111,17 @@ export default function PublicPage() {
               <th>部門</th>
               <th>項目</th>
               <th>經手人</th>
-              <th className="text-right">金額</th>
+              <th className={NUM}>金額</th>
             </tr>
           </thead>
           <tbody>
             {v.details.map((d) => (
               <tr key={d.id}>
-                <td className="font-mono">{d.date}</td>
+                <td className="tabular-nums">{d.date}</td>
                 <td>{d.dept}</td>
                 <td>{d.title}</td>
                 <td>{d.handler}</td>
-                <td className="text-right">
+                <td className={NUM}>
                   <Money value={d.direction === "income" ? d.amount : -d.amount} />
                 </td>
               </tr>

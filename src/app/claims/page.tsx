@@ -88,7 +88,7 @@ function ClaimsPage() {
             )}
           >
             {x.label}
-            <span className="ml-1 font-mono text-xs">{count(x.id)}</span>
+            <span className="ml-1 text-xs tabular-nums">{count(x.id)}</span>
           </button>
         ))}
       </div>

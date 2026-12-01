@@ -95,7 +95,7 @@ export function ThreadCard({ thread: t, mine }: { thread: Thread; mine: boolean 
         <div>
           <div className="font-extrabold">{line?.item}</div>
           <div className="text-xs text-muted-foreground">
-            {person(t.ownerId)?.name}・<span className="font-mono">{t.since}</span>
+            {person(t.ownerId)?.name}・<span className="tabular-nums">{t.since}</span>
           </div>
         </div>
         <div className="text-lg font-extrabold">
@@ -161,7 +161,7 @@ export function ThreadCard({ thread: t, mine }: { thread: Thread; mine: boolean 
                   <li key={i} className="flex flex-wrap justify-between gap-x-3 py-1">
                     <span>
                       {it.title}
-                      <span className="ml-2 font-mono text-xs text-muted-foreground">
+                      <span className="ml-2 text-xs tabular-nums text-muted-foreground">
                         {it.unitPrice.toLocaleString("en-US")}×{it.qty} {it.unit}
                       </span>
                     </span>
@@ -173,7 +173,7 @@ export function ThreadCard({ thread: t, mine }: { thread: Thread; mine: boolean 
                           {PROOF_LABEL[it.proof]}
                         </a>
                       ) : (
-                        PROOF_LABEL[it.proof]
+                        <span className="text-muted-foreground">{PROOF_LABEL[it.proof]}</span>
                       )}
                     </span>
                   </li>
@@ -189,7 +189,7 @@ export function ThreadCard({ thread: t, mine }: { thread: Thread; mine: boolean 
                 </span>
               </p>
               {claim.status === "rejected" && (
-                <p className="rounded-lg border-2 border-foreground bg-tone-rose-badge px-3 py-2 text-tone-rose-text">
+                <p className="rounded-lg border border-foreground/15 bg-tone-rose-badge px-3 py-2 text-tone-rose-text">
                   退回理由：{claim.rejectReasons?.map((r) => REJECT_LABEL[r]).join("、")}
                   {claim.reviewNote && `。${claim.reviewNote}`}
                 </p>

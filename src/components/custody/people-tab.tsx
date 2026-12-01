@@ -65,7 +65,7 @@ export function PeopleTab() {
         <Card key={p.id} className="space-y-3 p-4">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-lg font-extrabold">{p.name}</h3>
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="text-xs tabular-nums text-muted-foreground">
               錢 {funds.length}・財物 {assets.length}
             </span>
           </div>
@@ -74,7 +74,7 @@ export function PeopleTab() {
               {funds.map((f) => (
                 <li key={f.id} className="flex justify-between gap-3 py-1">
                   <span>{f.name}</span>
-                  <Money value={fundBalance(state, f.id)} />
+                  <Money value={fundBalance(state, f.id)} alert={fundBalance(state, f.id) < 0} />
                 </li>
               ))}
             </ul>
@@ -85,7 +85,7 @@ export function PeopleTab() {
                 <li key={a.id} className="flex items-center justify-between gap-3 py-1">
                   <span>
                     {a.name}
-                    <span className="ml-2 font-mono text-xs text-muted-foreground">
+                    <span className="ml-2 text-xs tabular-nums text-muted-foreground">
                       {a.qty} {a.unit}
                     </span>
                   </span>

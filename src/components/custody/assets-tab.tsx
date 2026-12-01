@@ -51,7 +51,7 @@ function AssetDetail({ asset }: { asset: Asset }) {
           <ul className="space-y-1 text-sm">
             {history.map((h) => (
               <li key={h.id}>
-                <span className="mr-2 font-mono text-xs text-muted-foreground">{h.date}</span>
+                <span className="mr-2 text-xs tabular-nums text-muted-foreground">{h.date}</span>
                 {person(h.fromId)?.name} → {person(h.toId)?.name}
                 {h.note && <span className="text-xs text-muted-foreground">（{h.note}）</span>}
               </li>
@@ -92,7 +92,7 @@ function AssetRow({ asset }: { asset: Asset }) {
           </button>
         </td>
         <td>{asset.category}</td>
-        <td className="whitespace-nowrap font-mono">
+        <td className="whitespace-nowrap tabular-nums">
           {asset.qty} {asset.unit}
         </td>
         <td>{asset.location}</td>

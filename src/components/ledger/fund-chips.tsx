@@ -16,7 +16,7 @@ export function FundChips() {
           href="/custody"
           className="rounded-xl border-2 border-foreground bg-card px-2.5 py-1 text-xs font-bold shadow-[2px_2px_0_0_var(--color-foreground)]"
         >
-          {f.name}　<Money value={fundBalance(state, f.id)} />
+          {f.name}　<Money value={fundBalance(state, f.id)} alert={fundBalance(state, f.id) < 0} />
         </Link>
       ))}
     </div>

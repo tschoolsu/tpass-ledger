@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "tpass-ui";
-import { Bar, Empty, Money, Pill } from "@/components/ui";
+import { Bar, Empty, Money, NUM, Pill } from "@/components/ui";
 import { entryAmount, lineSummary } from "@/lib/ledger/compute";
 import { useLedger } from "@/components/store";
 import type { Entry } from "@/lib/ledger/types";
@@ -14,11 +14,11 @@ function Proof({ e }: { e: Entry }) {
   if (e.proof === "none") return <Pill tone="rose">缺憑證</Pill>;
   const label = PROOF_LABEL[e.proof];
   return e.proofUrl ? (
-    <a href={e.proofUrl} className="font-bold text-primary underline" target="_blank" rel="noreferrer">
+    <a href={e.proofUrl} className="text-xs font-bold text-primary underline" target="_blank" rel="noreferrer">
       {label}
     </a>
   ) : (
-    <Pill tone="gray">{label}</Pill>
+    <span className="text-xs text-muted-foreground">{label}</span>
   );
 }
 
@@ -29,9 +29,9 @@ function EntryList({ entries }: { entries: Entry[] }) {
     <ul className="divide-y divide-foreground/15 text-sm">
       {entries.map((e) => (
         <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
-          <span className="font-mono text-xs text-muted-foreground">{e.date}</span>
+          <span className="text-xs tabular-nums text-muted-foreground">{e.date}</span>
           <span className="min-w-0 flex-1 font-bold">{e.title}</span>
-          <Money value={e.direction === "income" ? entryAmount(e) : -entryAmount(e)} />
+          <Money value={e.direction === "income" ? entryAmount(e) : -entryAmount(e)} className={`${NUM} ml-auto w-24`} />
           <span className="text-xs">{person(e.handlerId)?.name}</span>
           <Proof e={e} />
           {e.claimId && (
@@ -53,54 +53,54 @@ function LineRow({ lineId }: { lineId: string }) {
   const ams = state.amendments.filter((a) => a.lineId === lineId);
   const ents = state.entries.filter((e) => e.lineId === lineId);
   return (
-    <div className={cn("border-t border-foreground/15", s.over && "bg-tone-rose-badge text-tone-rose-text")}>
+    <div className="border-t border-foreground/15">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-left md:grid-cols-[minmax(0,1.6fr)_auto_repeat(3,minmax(0,1fr))_minmax(0,1.2fr)]"
+        className="grid w-full grid-cols-3 items-center gap-x-3 gap-y-1 px-3 py-2 text-left md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_minmax(0,1.2fr)]"
       >
-        <span className="flex min-w-0 items-center gap-1 font-bold">
+        <span className="col-span-3 flex min-w-0 items-center gap-1 font-bold md:col-span-1">
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
           <span className="min-w-0">
-            <span className="block font-mono text-[11px] opacity-70">{l.category}</span>
+            <span className="block text-xs font-medium text-muted-foreground">{l.category}</span>
             {l.item}
+            {l.direction === "income" && <span className="ml-1.5 text-xs font-normal text-muted-foreground">收入</span>}
           </span>
         </span>
-        <Pill tone={l.direction === "income" ? "green" : "orange"}>{l.direction === "income" ? "收" : "支"}</Pill>
-        <span className="text-xs md:text-sm">
+        <span className={`${NUM} text-xs md:text-sm`}>
           <span className="md:hidden">預算 </span>
           <Money value={s.budget} />
           {s.amended !== 0 && (
-            <span className="block text-[11px] opacity-70">
+            <span className="block text-xs tabular-nums text-muted-foreground">
               期初 {s.planned.toLocaleString("en-US")}，修正 {s.amended > 0 ? "+" : ""}
               {s.amended.toLocaleString("en-US")}
             </span>
           )}
         </span>
-        <span className="text-xs md:text-sm">
+        <span className={`${NUM} text-xs md:text-sm`}>
           <span className="md:hidden">實際 </span>
           <Money value={s.actual} />
         </span>
-        <span className="text-xs md:text-sm">
+        <span className={`${NUM} text-xs md:text-sm`}>
           <span className="md:hidden">剩餘 </span>
-          <Money value={s.remaining} />
+          <Money value={s.remaining} alert={s.over} />
         </span>
-        <span className="col-span-2 flex items-center gap-2 md:col-span-1">
+        <span className="col-span-3 flex items-center gap-2 md:col-span-1">
           <span className="w-full max-w-28">
             <Bar rate={s.rate} />
           </span>
-          <span className="font-mono text-xs">{Math.round(s.rate * 100)}%</span>
+          <span className={cn("text-xs tabular-nums", s.over && "font-bold text-destructive")}>{Math.round(s.rate * 100)}%</span>
         </span>
       </button>
       {open && (
         <div className="space-y-3 bg-muted/40 px-3 py-3 text-foreground">
           <div>
-            <div className="mb-1 font-mono text-[11px] font-bold">帳目</div>
+            <div className="mb-1 text-xs font-medium text-muted-foreground">帳目</div>
             <EntryList entries={ents} />
           </div>
           <div>
-            <div className="mb-1 font-mono text-[11px] font-bold">修正紀錄</div>
+            <div className="mb-1 text-xs font-medium text-muted-foreground">修正紀錄</div>
             {ams.length === 0 ? (
               <p className="text-xs text-muted-foreground">沒有修正。</p>
             ) : (
@@ -143,8 +143,15 @@ function DeptBlock({ deptId }: { deptId: string }) {
           <span className="w-full">
             <Bar rate={rate} />
           </span>
-          <span className="font-mono text-xs">{Math.round(rate * 100)}%</span>
+          <span className="text-xs tabular-nums">{Math.round(rate * 100)}%</span>
         </span>
+      </div>
+      <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_minmax(0,1.2fr)] gap-x-3 px-3 py-1.5 text-xs text-muted-foreground md:grid">
+        <span className="pl-5">科目</span>
+        <span className="text-right">預算</span>
+        <span className="text-right">實際</span>
+        <span className="text-right">剩餘</span>
+        <span>執行率</span>
       </div>
       {lines.map((l) => (
         <LineRow key={l.id} lineId={l.id} />
@@ -162,8 +169,9 @@ export function BySubject({ deptIds }: { deptIds: string[] }) {
         <DeptBlock key={id} deptId={id} />
       ))}
       <section className="overflow-hidden rounded-2xl border-2 border-foreground bg-card shadow-[4px_4px_0_0_var(--color-foreground)]">
-        <div className="border-b-2 border-foreground bg-tone-rose-badge px-3 py-2 text-tone-rose-text">
+        <div className="flex items-center gap-3 border-b-2 border-foreground bg-muted/50 px-3 py-2">
           <h2 className="text-lg font-extrabold">預算外</h2>
+          {off.length > 0 && <Pill tone="rose">{off.length} 筆未掛科目</Pill>}
         </div>
         <div className="px-3 py-2">
           {off.length === 0 ? <Empty>沒有預算外帳目。</Empty> : <EntryList entries={off} />}

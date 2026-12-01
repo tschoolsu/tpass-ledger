@@ -4,13 +4,29 @@ import { cn } from "tpass-ui";
 
 const fmt = new Intl.NumberFormat("zh-TW");
 
-/** 金額：數字用 mono、千分位；signed 時正數加 +。 */
-export function Money({ value, signed, className }: { value: number; signed?: boolean; className?: string }) {
+/**
+ * 金額：等寬數字、千分位，不換行；signed 時正數加 +。
+ * 顏色只拿來標問題：負數預設不變色（支出不是錯），要標紅（超支、赤字）才傳 alert。
+ */
+export function Money({
+  value,
+  signed,
+  alert,
+  className,
+}: {
+  value: number;
+  signed?: boolean;
+  alert?: boolean;
+  className?: string;
+}) {
   const s = (signed && value > 0 ? "+" : "") + fmt.format(value);
   return (
-    <span className={cn("font-mono tabular-nums", value < 0 && "text-destructive", className)}>{s}</span>
+    <span className={cn("whitespace-nowrap tabular-nums", alert && "font-bold text-destructive", className)}>{s}</span>
   );
 }
+
+/** 數字欄：靠右、等寬數字，讓位數上下對齊。表格與格線版面的數字欄一律用它。 */
+export const NUM = "text-right tabular-nums";
 
 export function PageHeader({ title, desc, action }: { title: string; desc?: string; action?: React.ReactNode }) {
   return (
@@ -44,8 +60,8 @@ export function Stat({
           : "bg-card shadow-[4px_4px_0_0_var(--color-foreground)]",
       )}
     >
-      <div className="font-mono text-[11px] font-bold uppercase opacity-70">{label}</div>
-      <div className="mt-1 text-2xl font-extrabold">{value}</div>
+      <div className="text-xs font-medium opacity-70">{label}</div>
+      <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
       {hint && <div className="mt-1 text-xs opacity-70">{hint}</div>}
     </div>
   );
@@ -54,7 +70,7 @@ export function Stat({
 export function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="mt-8">
-      <div className="mb-3 flex items-center justify-between gap-3 border-b-2 border-dashed border-foreground/30 pb-2">
+      <div className="mb-3 flex items-center justify-between gap-3 border-b border-foreground/15 pb-2">
         <h2 className="text-lg font-extrabold">{title}</h2>
         {action}
       </div>
@@ -63,24 +79,24 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
-/** 執行率條：超過 100% 變紅。 */
+/** 執行率條：細、無框、中性色；只有超過 100% 才變紅。 */
 export function Bar({ rate }: { rate: number }) {
   const pct = Math.min(rate, 1) * 100;
   return (
-    <div className="h-3 w-full overflow-hidden rounded-full border-2 border-foreground bg-card">
-      <div
-        className={cn("h-full", rate > 1 ? "bg-destructive" : rate > 0.85 ? "bg-[oklch(0.8_0.15_80)]" : "bg-primary")}
-        style={{ width: `${pct}%` }}
-      />
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-foreground/10">
+      <div className={cn("h-full rounded-full", rate > 1 ? "bg-destructive" : "bg-foreground/55")} style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
-/** 表格外框：手機寬度時可以橫向捲動，頁面本身不會出現橫向捲軸。 */
+/**
+ * 表格外框：手機寬度時可以橫向捲動，頁面本身不會出現橫向捲軸。
+ * 外框保留粗線，但不加陰影；表頭與列線都用細線，讓數字本身最顯眼。
+ */
 export function TableWrap({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border-2 border-foreground bg-card shadow-[4px_4px_0_0_var(--color-foreground)]">
-      <table className="w-full min-w-[640px] text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-mono [&_th]:text-[11px] [&_th]:font-bold [&_thead]:border-b-2 [&_thead]:border-foreground [&_tbody_tr]:border-t [&_tbody_tr]:border-foreground/15">
+    <div className="overflow-x-auto rounded-2xl border-2 border-foreground bg-card">
+      <table className="w-full min-w-[640px] text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground [&_thead]:border-b [&_thead]:border-foreground/30 [&_tbody_tr]:border-t [&_tbody_tr]:border-foreground/10 [&_tbody_tr:hover]:bg-muted/40">
         {children}
       </table>
     </div>
@@ -98,7 +114,7 @@ const TONE: Record<StatusTone, string> = {
 
 export function Pill({ tone, children }: { tone: StatusTone; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-block whitespace-nowrap rounded-md border-2 border-foreground px-1.5 py-0.5 font-mono text-[11px] font-bold", TONE[tone])}>
+    <span className={cn("inline-block whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium", TONE[tone])}>
       {children}
     </span>
   );

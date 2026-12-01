@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Select } from "tpass-ui";
-import { Empty, Money, Pill, TableWrap } from "@/components/ui";
+import { Empty, Money, NUM, Pill, TableWrap } from "@/components/ui";
 import { runningLedger } from "@/lib/ledger/compute";
 import { useLedger } from "@/components/store";
 import type { Direction } from "@/lib/ledger/types";
@@ -48,9 +48,9 @@ export function ByTime({ deptIds, showTransfers }: { deptIds: string[]; showTran
               <th>日期</th>
               <th>科目</th>
               <th>品項</th>
-              <th className="text-right">收入</th>
-              <th className="text-right">支出</th>
-              <th className="text-right">結餘</th>
+              <th className={NUM}>收入</th>
+              <th className={NUM}>支出</th>
+              <th className={NUM}>結餘</th>
               <th>存放位置</th>
               <th>負責人</th>
               <th>憑證</th>
@@ -59,7 +59,7 @@ export function ByTime({ deptIds, showTransfers }: { deptIds: string[]; showTran
           <tbody>
             {rows.map(({ entry: e, signed, balance }) => (
               <tr key={e.id}>
-                <td className="whitespace-nowrap font-mono">{e.date}</td>
+                <td className="whitespace-nowrap tabular-nums">{e.date}</td>
                 <td className="whitespace-nowrap">{e.lineId ? lineName(e.lineId) : <Pill tone="rose">預算外</Pill>}</td>
                 <td>
                   <div className="font-bold">{e.title}</div>
@@ -69,10 +69,10 @@ export function ByTime({ deptIds, showTransfers }: { deptIds: string[]; showTran
                     </Link>
                   )}
                 </td>
-                <td className="text-right">{signed > 0 ? <Money value={signed} /> : ""}</td>
-                <td className="text-right">{signed < 0 ? <Money value={-signed} /> : ""}</td>
-                <td className="text-right">
-                  <Money value={balance} />
+                <td className={NUM}>{signed > 0 ? <Money value={signed} /> : ""}</td>
+                <td className={NUM}>{signed < 0 ? <Money value={-signed} /> : ""}</td>
+                <td className={NUM}>
+                  <Money value={balance} alert={balance < 0} />
                 </td>
                 <td className="whitespace-nowrap">{fundName(e.fundId)}</td>
                 <td className="whitespace-nowrap">{person(e.handlerId)?.name}</td>
@@ -84,7 +84,7 @@ export function ByTime({ deptIds, showTransfers }: { deptIds: string[]; showTran
                       {PROOF_LABEL[e.proof]}
                     </a>
                   ) : (
-                    PROOF_LABEL[e.proof]
+                    <span className="text-xs text-muted-foreground">{PROOF_LABEL[e.proof]}</span>
                   )}
                 </td>
               </tr>
@@ -102,7 +102,7 @@ export function ByTime({ deptIds, showTransfers }: { deptIds: string[]; showTran
                 <th>日期</th>
                 <th>從</th>
                 <th>到</th>
-                <th className="text-right">金額</th>
+                <th className={NUM}>金額</th>
                 <th>經手人</th>
                 <th>備註</th>
               </tr>
@@ -112,10 +112,10 @@ export function ByTime({ deptIds, showTransfers }: { deptIds: string[]; showTran
                 .sort((a, b) => b.date.localeCompare(a.date))
                 .map((t) => (
                   <tr key={t.id}>
-                    <td className="whitespace-nowrap font-mono">{t.date}</td>
+                    <td className="whitespace-nowrap tabular-nums">{t.date}</td>
                     <td>{fundName(t.fromFundId)}</td>
                     <td>{fundName(t.toFundId)}</td>
-                    <td className="text-right">
+                    <td className={NUM}>
                       <Money value={t.amount} />
                     </td>
                     <td className="whitespace-nowrap">{person(t.operatorId)?.name}</td>

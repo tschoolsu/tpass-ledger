@@ -30,19 +30,19 @@ function FundCard({ fund }: { fund: Fund }) {
           <p className="text-sm text-muted-foreground">保管人：{person(fund.custodianId)?.name}</p>
         </div>
         <div className="text-right">
-          <div className="font-mono text-[11px] font-bold text-muted-foreground">餘額</div>
+          <div className="text-xs font-medium text-muted-foreground">餘額</div>
           <div className="text-2xl font-extrabold">
-            <Money value={fundBalance(state, fund.id)} />
+            <Money value={fundBalance(state, fund.id)} alert={fundBalance(state, fund.id) < 0} />
           </div>
         </div>
       </div>
 
       {fund.restrictedTo && (
-        <div className="rounded-xl border-2 border-foreground bg-tone-orange-badge p-3 text-sm text-tone-orange-text">
+        <div className="rounded-xl border border-foreground/15 bg-tone-orange-badge p-3 text-sm text-tone-orange-text">
           <div className="font-bold">只能用在：{fund.restrictedTo.map(lineName).join("、")}</div>
           {fund.deadline && left !== null && (
             <div>
-              期限 <span className="font-mono">{fund.deadline}</span>，
+              期限 <span className="tabular-nums">{fund.deadline}</span>，
               {left >= 0 ? `剩 ${left} 天` : `已逾期 ${-left} 天`}
             </div>
           )}

@@ -43,7 +43,7 @@ export function RecentTransfers() {
             const c = r[0];
             return (
               <li key={c.id} className="flex flex-wrap items-baseline gap-x-3 py-2">
-                <span className="font-mono text-xs text-muted-foreground">{c.date}</span>
+                <span className="text-xs tabular-nums text-muted-foreground">{c.date}</span>
                 <b>{r.length > 1 ? `換屆移交 ${r.length} 項` : (targetName(c) ?? c.target.id)}</b>
                 <span>
                   {person(c.fromId)?.name} → {person(c.toId)?.name}
