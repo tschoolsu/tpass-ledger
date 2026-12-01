@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "artifact": "node scripts/artifact/build.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.23.0",
@@ -18,13 +19,16 @@
     "tpass-ui": "github:tschoolsu/tpass-ui#v1.1.0"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "^1.0.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
+    "jsdom": "^31.0.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.11"

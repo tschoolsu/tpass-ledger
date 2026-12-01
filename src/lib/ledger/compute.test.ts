@@ -403,3 +403,20 @@ describe("todoFor 不重複列逾期核銷單", () => {
     expect(t.filter((x) => x.title.includes("10 天") || x.detail.includes("10 天")).length).toBe(1);
   });
 });
+
+describe("待辦與警示的連結只指向存在的頁面", () => {
+  it("alerts 與 todoFor 的 href 都在五頁之內", async () => {
+    const { alerts, todoFor } = await import("./compute");
+    const { seed } = await import("./seed");
+    const ok = /^\/(ledger|claims|custody|public)?(#[\w-]+)?$/;
+    const over = {
+      ...seed,
+      entries: [...seed.entries, { ...seed.entries.find((e) => e.lineId === "b-xmas")!, id: "e-over", amount: 99999 }],
+    };
+    const hrefs = [
+      ...alerts(over, "2026-12-01").map((a) => a.href),
+      ...seed.people.flatMap((p) => todoFor(over, p.id, "2026-12-01").map((t) => t.href)),
+    ].filter(Boolean);
+    expect(hrefs.filter((h) => !ok.test(h!))).toEqual([]);
+  });
+});

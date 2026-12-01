@@ -233,7 +233,7 @@ export function alerts(state: LedgerState, today: ISODate): Alert[] {
         level: "warn",
         kind: "claim_overdue",
         message: `核銷單已送出 ${days} 天沒審核（SOP 規定 ${CLAIM_REVIEW_DAYS} 日內）`,
-        href: `/claims/${c.id}`,
+        href: `/claims#${c.id}`,
       });
     }
   }
@@ -245,7 +245,7 @@ export function alerts(state: LedgerState, today: ISODate): Alert[] {
         level: "danger",
         kind: "over_budget",
         message: `「${l.item}」支出超過預算 ${yuan(s.actual - s.budget)}（預算 ${yuan(s.budget)}，已用 ${yuan(s.actual)}）`,
-        href: `/budget`,
+        href: `/ledger`,
       });
     }
   }
@@ -282,7 +282,7 @@ export function alerts(state: LedgerState, today: ISODate): Alert[] {
             left < 0
               ? `專款「${f.name}」已逾期 ${-left} 天，還剩 ${yuan(bal)} 沒用完`
               : `專款「${f.name}」剩 ${left} 天到期，還剩 ${yuan(bal)} 沒用完`,
-          href: `/funds`,
+          href: `/custody`,
         });
       }
     }
