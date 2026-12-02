@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button, Input, Select } from "tpass-ui";
 import { useLedger } from "@/components/store";
-import { transferCustody } from "@/lib/ledger/actions";
 import { Field, FormError } from "@/components/ledger/form";
 
 /** 單一項目（一筆錢或一件財物）的移交。 */
@@ -16,15 +15,15 @@ export function TransferForm({
   custodianId: string;
   onDone: () => void;
 }) {
-  const { state, run } = useLedger();
+  const { state, run, pending } = useLedger();
   const candidates = state.people.filter((p) => p.id !== custodianId && p.role !== "public");
   const [toId, setToId] = useState(candidates[0]?.id ?? "");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = run(transferCustody, { target, toId, note });
+    const err = await run("transferCustody", { target, toId, note });
     setError(err);
     if (!err) onDone();
   }
@@ -46,7 +45,7 @@ export function TransferForm({
         </Field>
       </div>
       <FormError msg={error} />
-      <Button type="submit" variant="primary">
+      <Button type="submit" disabled={pending} variant="primary">
         確認移交
       </Button>
     </form>

@@ -4,22 +4,21 @@ import { useState } from "react";
 import { Button, Card, ConfirmDialog, Select } from "tpass-ui";
 import { useLedger } from "@/components/store";
 import { Money, Pill } from "@/components/ui";
-import { handoverAll } from "@/lib/ledger/actions";
 import { custodyOf, fundBalance } from "@/lib/ledger/compute";
 import type { Person } from "@/lib/ledger/types";
 import { Field, FormError } from "@/components/ledger/form";
 import { STATUS } from "./asset-forms";
 
 function HandoverAll({ from, funds, assets }: { from: Person; funds: number; assets: number }) {
-  const { state, run } = useLedger();
+  const { state, run, pending } = useLedger();
   const candidates = state.people.filter((p) => p.id !== from.id && p.role !== "public");
   const [toId, setToId] = useState(candidates[0]?.id ?? "");
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const to = candidates.find((p) => p.id === toId);
 
-  function go() {
-    const err = run(handoverAll, { fromId: from.id, toId });
+  async function go() {
+    const err = await run("handoverAll", { fromId: from.id, toId });
     setError(err);
     setConfirm(false);
   }
@@ -35,7 +34,7 @@ function HandoverAll({ from, funds, assets }: { from: Person; funds: number; ass
               </option>
             ))}
           </Select>
-          <Button type="button" size="sm" onClick={() => setConfirm(true)} disabled={!to}>
+          <Button type="button" size="sm" onClick={() => setConfirm(true)} disabled={!to || pending}>
             全部移交給…
           </Button>
         </div>
@@ -54,7 +53,7 @@ function HandoverAll({ from, funds, assets }: { from: Person; funds: number; ass
 }
 
 export function PeopleTab() {
-  const { state, actor } = useLedger();
+  const { state, actor, readOnly } = useLedger();
   const holders = state.people
     .map((p) => ({ p, ...custodyOf(state, p.id) }))
     .filter((h) => h.funds.length + h.assets.length > 0);
@@ -94,7 +93,7 @@ export function PeopleTab() {
               ))}
             </ul>
           )}
-          {actor?.role === "finance" && <HandoverAll from={p} funds={funds.length} assets={assets.length} />}
+          {actor?.role === "finance" && !readOnly && <HandoverAll from={p} funds={funds.length} assets={assets.length} />}
         </Card>
       ))}
     </div>

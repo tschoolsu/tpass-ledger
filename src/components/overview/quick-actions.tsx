@@ -11,7 +11,8 @@ interface Action {
 }
 
 export function QuickActions() {
-  const { actor } = useLedger();
+  const { actor, readOnly } = useLedger();
+  if (readOnly) return <p className="text-sm text-muted-foreground">舊學期只能檢視，不能新增單據或帳目。</p>;
   const actions: Action[] = [
     { href: "/claims?new=1", title: "我代墊了錢 → 做核銷單", desc: "花完了、有收據，申請把錢拿回來。" },
     { href: "/claims?new=1", title: "要花 1000 元以上 → 先申請", desc: "系統會依金額判斷走申請還是核銷。" },

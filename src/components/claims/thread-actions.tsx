@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Button, Input, Select, Textarea } from "tpass-ui";
 import { Check, X } from "lucide-react";
 import { useLedger } from "@/components/store";
-import { disburseClaim, reviewClaim, reviewRequest } from "@/lib/ledger/actions";
 import { claimTotal, fundBalance } from "@/lib/ledger/compute";
 import type { Claim, RejectReason, SpendRequest } from "@/lib/ledger/types";
 import { Field, FormError } from "@/components/ledger/form";
@@ -18,12 +17,12 @@ export const REJECT_LABEL: Record<RejectReason, string> = {
 };
 
 export function RequestReview({ req, onDone }: { req: SpendRequest; onDone: () => void }) {
-  const { run } = useLedger();
+  const { run, pending } = useLedger();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  function go(decision: "approve" | "reject") {
-    const err = run(reviewRequest, { requestId: req.id, decision, note });
+  async function go(decision: "approve" | "reject") {
+    const err = await run("reviewRequest", { requestId: req.id, decision, note });
     setError(err);
     if (!err) onDone();
   }
@@ -35,11 +34,11 @@ export function RequestReview({ req, onDone }: { req: SpendRequest; onDone: () =
       </Field>
       <FormError msg={error} />
       <div className="flex gap-2">
-        <Button type="button" size="sm" variant="primary" onClick={() => go("approve")}>
+        <Button type="button" size="sm" variant="primary" disabled={pending} onClick={() => go("approve")}>
           <Check className="h-4 w-4" />
           核可
         </Button>
-        <Button type="button" size="sm" variant="destructive" onClick={() => go("reject")}>
+        <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => go("reject")}>
           <X className="h-4 w-4" />
           駁回
         </Button>
@@ -49,7 +48,7 @@ export function RequestReview({ req, onDone }: { req: SpendRequest; onDone: () =
 }
 
 export function ClaimReview({ claim, onDone }: { claim: Claim; onDone: () => void }) {
-  const { run } = useLedger();
+  const { run, pending } = useLedger();
   const total = claimTotal(claim);
   const [decision, setDecision] = useState<"approve" | "reject">("approve");
   const [amount, setAmount] = useState(String(total));
@@ -60,11 +59,9 @@ export function ClaimReview({ claim, onDone }: { claim: Claim; onDone: () => voi
   const toggle = (r: RejectReason) =>
     setReasons(reasons.includes(r) ? reasons.filter((x) => x !== r) : [...reasons, r]);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = run(
-      reviewClaim,
-      decision === "approve"
+    const err = await run("reviewClaim", decision === "approve"
         ? { claimId: claim.id, decision, approvedAmount: Number(amount), note }
         : { claimId: claim.id, decision, rejectReasons: reasons, note },
     );
@@ -103,7 +100,7 @@ export function ClaimReview({ claim, onDone }: { claim: Claim; onDone: () => voi
         <Textarea aria-label="備註" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <FormError msg={error} />
-      <Button type="submit" variant={decision === "approve" ? "primary" : "destructive"}>
+      <Button type="submit" disabled={pending} variant={decision === "approve" ? "primary" : "destructive"}>
         {decision === "approve" ? "確認核可" : "確認駁回"}
       </Button>
     </form>
@@ -112,7 +109,7 @@ export function ClaimReview({ claim, onDone }: { claim: Claim; onDone: () => voi
 
 /** 只列餘額足夠、且專款允許這個科目的存放位置。 */
 export function Disburse({ claim, onDone }: { claim: Claim; onDone: () => void }) {
-  const { state, run } = useLedger();
+  const { state, run, pending } = useLedger();
   const amount = claim.approvedAmount ?? 0;
   const funds = state.funds.filter(
     (f) =>
@@ -125,9 +122,9 @@ export function Disburse({ claim, onDone }: { claim: Claim; onDone: () => void }
     return <p className="text-sm font-bold text-destructive">沒有餘額足夠的存放位置，先到帳本調撥。</p>;
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = run(disburseClaim, { claimId: claim.id, payFundId });
+    const err = await run("disburseClaim", { claimId: claim.id, payFundId });
     setError(err);
     if (!err) onDone();
   }
@@ -144,7 +141,7 @@ export function Disburse({ claim, onDone }: { claim: Claim; onDone: () => void }
         </Select>
       </Field>
       <FormError msg={error} />
-      <Button type="submit" variant="primary">
+      <Button type="submit" disabled={pending} variant="primary">
         確認撥款 {amount.toLocaleString("en-US")} 元
       </Button>
     </form>

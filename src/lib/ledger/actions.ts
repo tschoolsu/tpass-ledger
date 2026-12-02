@@ -6,7 +6,9 @@ import type {
   Claim,
   ClaimItem,
   CustodyTransfer,
+  Direction,
   Entry,
+  FundKind,
   ISODate,
   LedgerState,
   Money,
@@ -36,17 +38,17 @@ function financeOnly(state: LedgerState, actorId: string): Actor {
   return a;
 }
 
-/** 財務或會長；迴避原則另外用 canReview 檢查 */
+/** 財務或幹部；迴避原則另外用 canReview 檢查 */
 function reviewerOnly(state: LedgerState, actorId: string): Actor {
   const a = getActor(state, actorId);
   if ("error" in a) return a;
-  if (a.actor.role !== "finance" && a.actor.role !== "president") {
-    return fail("只有財務或會長能審核");
+  if (a.actor.role !== "finance" && a.actor.role !== "officer") {
+    return fail("只有財務或幹部能審核");
   }
   return a;
 }
 
-/** 部員只能用自己的 id 送單；財務／會長可代送 */
+/** 幹部只能用自己的 id 送單；財務可代送 */
 function submitter(
   state: LedgerState,
   actorId: string,
@@ -54,8 +56,8 @@ function submitter(
 ): Actor {
   const a = getActor(state, actorId);
   if ("error" in a) return a;
-  if (a.actor.role === "member" && applicantId !== actorId) {
-    return fail("部員只能用自己的身分送單");
+  if (a.actor.role === "officer" && applicantId !== actorId) {
+    return fail("幹部只能用自己的身分送單");
   }
   if (!state.people.some((p) => p.id === applicantId)) {
     return fail("找不到申請人");
@@ -209,7 +211,7 @@ export function addAsset(
   _today: ISODate,
 ): ActionResult {
   const a = reviewerOnly(state, actorId);
-  if ("error" in a) return fail("只有財務或會長能登錄財物");
+  if ("error" in a) return fail("只有財務或幹部能登錄財物");
   if (!input.name.trim()) return fail("財物名稱不能空白");
   if (!posInt(input.qty)) return fail("數量必須是正整數");
   if (!state.people.some((p) => p.id === input.custodianId)) return fail("找不到保管人");
@@ -239,9 +241,9 @@ export function updateAsset(
   if ("error" in a) return a;
   const asset = state.assets.find((x) => x.id === input.id);
   if (!asset) return fail("找不到財物");
-  const privileged = a.actor.role === "finance" || a.actor.role === "president";
+  const privileged = a.actor.role === "finance" || a.actor.role === "officer";
   if (!privileged && asset.custodianId !== actorId) {
-    return fail("只有財務、會長或保管人能更新財物");
+    return fail("只有財務、幹部或保管人能更新財物");
   }
   if (input.status !== undefined && !ASSET_STATUSES.includes(input.status)) {
     return fail("財物狀態不正確");
@@ -529,7 +531,7 @@ export function disburseClaim(
   }
   if (actorId === claim.applicantId) return fail("迴避原則：不能替自己的核銷單撥款");
   if (!canPayout(state, actorId, claim.applicantId)) {
-    return fail("只有財務能撥款（財務本人代墊的單由會長撥款）");
+    return fail("財務本人代墊的單由幹部撥款；其餘由財務撥款");
   }
   const amount = claim.approvedAmount;
   const err = checkSpend(state, input.payFundId, claim.lineId, amount);
@@ -568,3 +570,136 @@ export function disburseClaim(
     },
   };
 }
+
+// ---------- 期初設定（財務） ----------
+
+const FUND_KINDS: FundKind[] = ["school_account", "cash", "grant"];
+
+export function addDepartment(
+  state: LedgerState,
+  input: { name: string },
+  actorId: string,
+  _today: ISODate,
+): ActionResult {
+  const a = financeOnly(state, actorId);
+  if ("error" in a) return a;
+  const name = input.name.trim();
+  if (!name) return fail("部門名稱不能空白");
+  if (state.departments.some((d) => d.name === name)) return fail("已有同名的部門");
+  return {
+    state: { ...state, departments: [...state.departments, { id: uuid(), name }] },
+  };
+}
+
+export function addBudgetLine(
+  state: LedgerState,
+  input: {
+    dept: string;
+    category: string;
+    item: string;
+    direction: Direction;
+    planned: Money;
+    note?: string;
+  },
+  actorId: string,
+  _today: ISODate,
+): ActionResult {
+  const a = financeOnly(state, actorId);
+  if ("error" in a) return a;
+  if (!state.departments.some((d) => d.id === input.dept)) return fail("找不到部門");
+  const category = input.category.trim();
+  const item = input.item.trim();
+  if (!category) return fail("類別不能空白");
+  if (!item) return fail("款項不能空白");
+  if (input.direction !== "income" && input.direction !== "expense") {
+    return fail("收支方向不正確");
+  }
+  if (!validMoney(input.planned)) return fail("預算必須是非負整數");
+  const dup = state.budget.some(
+    (l) =>
+      l.termId === state.term.id &&
+      l.dept === input.dept &&
+      l.category === category &&
+      l.item === item,
+  );
+  if (dup) return fail("這個學期同部門已有相同類別與款項的預算科目");
+  return {
+    state: {
+      ...state,
+      budget: [
+        ...state.budget,
+        {
+          id: uuid(),
+          termId: state.term.id,
+          dept: input.dept,
+          category,
+          item,
+          direction: input.direction,
+          planned: input.planned,
+          note: input.note?.trim() || undefined,
+        },
+      ],
+    },
+  };
+}
+
+export function addFund(
+  state: LedgerState,
+  input: {
+    name: string;
+    kind: FundKind;
+    custodianId: string;
+    restrictedTo?: string[];
+    deadline?: ISODate;
+  },
+  actorId: string,
+  _today: ISODate,
+): ActionResult {
+  const a = financeOnly(state, actorId);
+  if ("error" in a) return a;
+  const name = input.name.trim();
+  if (!name) return fail("存放位置名稱不能空白");
+  if (!FUND_KINDS.includes(input.kind)) return fail("存放位置種類不正確");
+  if (!state.people.some((p) => p.id === input.custodianId)) return fail("找不到保管人");
+  const restricted = input.restrictedTo?.length ? input.restrictedTo : undefined;
+  if (restricted && !restricted.every((id) => state.budget.some((l) => l.id === id))) {
+    return fail("專款限定的預算科目不存在");
+  }
+  return {
+    state: {
+      ...state,
+      funds: [
+        ...state.funds,
+        {
+          id: uuid(),
+          name,
+          kind: input.kind,
+          custodianId: input.custodianId,
+          restrictedTo: restricted,
+          deadline: input.deadline || undefined,
+        },
+      ],
+    },
+  };
+}
+
+export const ACTIONS = {
+  addEntry,
+  amendBudget,
+  addTransfer,
+  addAsset,
+  updateAsset,
+  transferCustody,
+  handoverAll,
+  submitRequest,
+  reviewRequest,
+  submitClaim,
+  reviewClaim,
+  disburseClaim,
+  addDepartment,
+  addBudgetLine,
+  addFund,
+} as const;
+
+export type ActionName = keyof typeof ACTIONS;
+export type ActionInput<N extends ActionName> = Parameters<(typeof ACTIONS)[N]>[1];

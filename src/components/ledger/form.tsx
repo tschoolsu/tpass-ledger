@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Label } from "tpass-ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { ProofKind } from "@/lib/ledger/types";
+import { useLedger } from "@/components/store";
 
 export const PROOF_LABEL: Record<ProofKind, string> = {
   invoice: "發票",
@@ -58,7 +59,9 @@ export function FormPanel({
   icon?: React.ReactNode;
   children: (close: () => void) => React.ReactNode;
 }) {
+  const { readOnly } = useLedger();
   const [open, setOpen] = useState(false);
+  if (readOnly) return null;
   return (
     <div className="rounded-2xl border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_0_var(--color-foreground)] sm:p-4">
       <Button

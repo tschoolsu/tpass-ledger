@@ -2,24 +2,23 @@
 
 import { useState } from "react";
 import { Button, Input, Select } from "tpass-ui";
-import { amendBudget } from "@/lib/ledger/actions";
 import { useLedger } from "@/components/store";
 import { Field, FormError } from "./form";
 
 export function AmendForm({ onDone }: { onDone: () => void }) {
-  const { state, run } = useLedger();
+  const { state, run, pending } = useLedger();
   const [lineId, setLineId] = useState("");
   const [delta, setDelta] = useState("");
   const [reason, setReason] = useState("");
   const [ref, setRef] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!lineId) return setError("請選擇科目");
     const n = Number(delta);
     if (!Number.isInteger(n)) return setError("金額必須是整數");
-    const err = run(amendBudget, { lineId, delta: n, reason, ref: ref.trim() || undefined });
+    const err = await run("amendBudget", { lineId, delta: n, reason, ref: ref.trim() || undefined });
     setError(err);
     if (!err) onDone();
   }
@@ -47,7 +46,7 @@ export function AmendForm({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="space-y-3 sm:col-span-2">
         <FormError msg={error} />
-        <Button type="submit" variant="primary">
+        <Button type="submit" disabled={pending} variant="primary">
           送出修正
         </Button>
       </div>

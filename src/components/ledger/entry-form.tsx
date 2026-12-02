@@ -2,24 +2,23 @@
 
 import { useState } from "react";
 import { Button, Input, Select } from "tpass-ui";
-import { useLedger, TODAY } from "@/components/store";
+import { useLedger } from "@/components/store";
 import { Money } from "@/components/ui";
-import { addEntry } from "@/lib/ledger/actions";
 import type { Direction, ProofKind } from "@/lib/ledger/types";
 import { Field, FormError, PROOF_OPTIONS } from "./form";
 
 export function EntryForm({ onDone }: { onDone: () => void }) {
-  const { state, actor, run } = useLedger();
-  const [date, setDate] = useState<string>(TODAY);
+  const { state, actor, run, pending, today } = useLedger();
+  const [date, setDate] = useState<string>(today);
   const [direction, setDirection] = useState<Direction>("expense");
   const [lineId, setLineId] = useState("");
-  const [dept, setDept] = useState(actor?.dept ?? state.departments[0].id);
+  const [dept, setDept] = useState(state.departments[0]?.id ?? "");
   const [title, setTitle] = useState("");
   const [unitPrice, setUnitPrice] = useState("");
   const [qty, setQty] = useState("1");
   const [unit, setUnit] = useState("式");
-  const [fundId, setFundId] = useState(state.funds[0].id);
-  const [handlerId, setHandlerId] = useState(actor?.id ?? state.people[0].id);
+  const [fundId, setFundId] = useState(state.funds[0]?.id ?? "");
+  const [handlerId, setHandlerId] = useState(actor?.id ?? state.people[0]?.id ?? "");
   const [proof, setProof] = useState<ProofKind>("receipt");
   const [proofUrl, setProofUrl] = useState("");
   const [note, setNote] = useState("");
@@ -34,9 +33,9 @@ export function EntryForm({ onDone }: { onDone: () => void }) {
     if (l) setDept(l.dept);
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = run(addEntry, {
+    const err = await run("addEntry", {
       date,
       lineId: lineId || undefined,
       dept,
@@ -144,7 +143,7 @@ export function EntryForm({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="space-y-3 sm:col-span-2 lg:col-span-3">
         <FormError msg={error} />
-        <Button type="submit" variant="primary">
+        <Button type="submit" disabled={pending} variant="primary">
           新增帳目
         </Button>
       </div>

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button, Input, Select } from "tpass-ui";
 import { useLedger } from "@/components/store";
-import { addAsset, updateAsset } from "@/lib/ledger/actions";
 import { entryAmount } from "@/lib/ledger/compute";
 import type { Asset, AssetStatus } from "@/lib/ledger/types";
 import { Field, FormError } from "@/components/ledger/form";
@@ -17,14 +16,14 @@ export const STATUS: Record<AssetStatus, { label: string; tone: "green" | "blue"
 export const STATUS_OPTIONS = Object.keys(STATUS) as AssetStatus[];
 
 export function AddAssetForm({ onDone }: { onDone: () => void }) {
-  const { state, actor, run } = useLedger();
+  const { state, actor, run, pending } = useLedger();
   const people = state.people.filter((p) => p.role !== "public");
   const [name, setName] = useState("");
   const [category, setCategory] = useState("器材");
   const [qty, setQty] = useState("1");
   const [unit, setUnit] = useState("個");
   const [location, setLocation] = useState("");
-  const [custodianId, setCustodianId] = useState(actor?.id ?? people[0].id);
+  const [custodianId, setCustodianId] = useState(actor?.id ?? people[0]?.id ?? "");
   const [status, setStatus] = useState<AssetStatus>("in_stock");
   const [entryId, setEntryId] = useState("");
   const [note, setNote] = useState("");
@@ -32,10 +31,10 @@ export function AddAssetForm({ onDone }: { onDone: () => void }) {
 
   const expenses = state.entries.filter((e) => e.direction === "expense").toSorted((a, b) => b.date.localeCompare(a.date));
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     const entry = state.entries.find((x) => x.id === entryId);
-    const err = run(addAsset, {
+    const err = await run("addAsset", {
       name,
       category: category.trim() || "未分類",
       qty: Number(qty),
@@ -101,7 +100,7 @@ export function AddAssetForm({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="space-y-3 sm:col-span-3">
         <FormError msg={error} />
-        <Button type="submit" variant="primary">
+        <Button type="submit" disabled={pending} variant="primary">
           新增財物
         </Button>
       </div>
@@ -110,7 +109,7 @@ export function AddAssetForm({ onDone }: { onDone: () => void }) {
 }
 
 export function EditAssetForm({ asset }: { asset: Asset }) {
-  const { run } = useLedger();
+  const { run, pending } = useLedger();
   const [status, setStatus] = useState<AssetStatus>(asset.status);
   const [location, setLocation] = useState(asset.location);
   const [qty, setQty] = useState(String(asset.qty));
@@ -118,9 +117,9 @@ export function EditAssetForm({ asset }: { asset: Asset }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = run(updateAsset, { id: asset.id, status, location, qty: Number(qty), note });
+    const err = await run("updateAsset", { id: asset.id, status, location, qty: Number(qty), note });
     setError(err);
     setSaved(!err);
   }
@@ -148,7 +147,7 @@ export function EditAssetForm({ asset }: { asset: Asset }) {
       <div className="space-y-2 sm:col-span-4">
         <FormError msg={error} />
         {saved && <p className="text-xs font-bold text-primary">已更新。</p>}
-        <Button type="submit" size="sm" variant="primary">
+        <Button type="submit" disabled={pending} size="sm" variant="primary">
           儲存變更
         </Button>
       </div>

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  addBudgetLine,
+  addDepartment,
   addEntry,
+  addFund,
   addTransfer,
   amendBudget,
   disburseClaim,
@@ -94,10 +97,12 @@ describe("addTransfer", () => {
 
 describe("addAsset / updateAsset", () => {
   const input = { name: "訂書機", category: "器材", qty: 2, unit: "台", location: "辦公室", custodianId: "p-m1", status: "in_stock" as const };
-  it("財務與會長可新增，部員不行", () => {
+  it("財務與幹部可新增，公開身分不行", () => {
     expect(ok(addAsset(seed, input, "p-fin", TODAY)).assets).toHaveLength(seed.assets.length + 1);
     ok(addAsset(seed, input, "p-pres", TODAY));
-    expect(err(addAsset(seed, input, "p-m1", TODAY))).toBeTruthy();
+    ok(addAsset(seed, input, "p-m1", TODAY));
+    const withPub = { ...seed, people: [...seed.people, { id: "pub", name: "訪客", role: "public" as const }] };
+    expect(err(addAsset(withPub, input, "pub", TODAY))).toBeTruthy();
   });
   it("數量、保管人、帳目驗證", () => {
     expect(err(addAsset(seed, { ...input, qty: 0 }, "p-fin", TODAY))).toMatch(/正整數/);
@@ -107,11 +112,13 @@ describe("addAsset / updateAsset", () => {
     expect(err(addAsset(seed, { ...input, entryId: "e01" }, "p-fin", TODAY))).toMatch(/支出/);
     ok(addAsset(seed, { ...input, entryId: "e14" }, "p-fin", TODAY));
   });
-  it("保管人、財務可更新；其他部員不行", () => {
+  it("保管人、財務、幹部可更新；公開身分不行", () => {
     const s = ok(updateAsset(seed, { id: "as-mic", status: "lent", note: "借出" }, "p-m1", TODAY));
     expect(s.assets.find((a) => a.id === "as-mic")).toMatchObject({ status: "lent", note: "借出" });
     ok(updateAsset(seed, { id: "as-mic", qty: 3 }, "p-fin", TODAY));
-    expect(err(updateAsset(seed, { id: "as-mic", qty: 3 }, "p-m3", TODAY))).toBeTruthy();
+    ok(updateAsset(seed, { id: "as-mic", qty: 3 }, "p-m3", TODAY));
+    const withPub = { ...seed, people: [...seed.people, { id: "pub", name: "訪客", role: "public" as const }] };
+    expect(err(updateAsset(withPub, { id: "as-mic", qty: 3 }, "pub", TODAY))).toBeTruthy();
     expect(err(updateAsset(seed, { id: "as-mic", qty: 0 }, "p-m1", TODAY))).toBeTruthy();
     expect(err(updateAsset(seed, { id: "ghost" }, "p-fin", TODAY))).toMatch(/找不到/);
   });
@@ -127,7 +134,7 @@ describe("transferCustody", () => {
     const s = ok(transferCustody(seed, { target: { kind: "fund", id: "f-grant" }, toId: "p-fin" }, "p-fin", TODAY));
     expect(s.funds.find((f) => f.id === "f-grant")!.custodianId).toBe("p-fin");
   });
-  it("非保管人也非財務不能移交；會長也不行", () => {
+  it("非保管人也非財務不能移交；幹部也不行", () => {
     expect(err(transferCustody(seed, { target: { kind: "asset", id: "as-mic" }, toId: "p-m3" }, "p-m3", TODAY))).toBeTruthy();
     expect(err(transferCustody(seed, { target: { kind: "fund", id: "f-cash" }, toId: "p-m3" }, "p-m3", TODAY))).toBeTruthy();
     expect(err(transferCustody(seed, { target: { kind: "asset", id: "as-mic" }, toId: "p-m3" }, "p-pres", TODAY))).toBeTruthy();
@@ -163,18 +170,18 @@ describe("handoverAll", () => {
 
 describe("submitRequest / reviewRequest", () => {
   const input = { lineId: "b-xmas", applicantId: "p-m1", amount: 800, purpose: "貼紙" };
-  it("部員用自己的 id 可以送", () => {
+  it("幹部用自己的 id 可以送", () => {
     const s = ok(submitRequest(seed, input, "p-m1", TODAY));
     expect(s.requests.at(-1)).toMatchObject({ status: "submitted", submittedAt: TODAY });
   });
-  it("部員不能冒用別人", () => {
+  it("幹部不能冒用別人", () => {
     expect(err(submitRequest(seed, input, "p-m2", TODAY))).toMatch(/自己/);
   });
   it("公開身分不能送", () => {
-    const s = { ...seed, people: [...seed.people, { id: "pub", name: "訪客", dept: "d-hq", role: "public" as const }] };
+    const s = { ...seed, people: [...seed.people, { id: "pub", name: "訪客", role: "public" as const }] };
     expect(err(submitRequest(s, { ...input, applicantId: "pub" }, "pub", TODAY))).toBeTruthy();
   });
-  it("會長可核可", () => {
+  it("幹部可核可", () => {
     const s = ok(reviewRequest(seed, { requestId: "r3", decision: "approve" }, "p-pres", TODAY));
     expect(s.requests.find((r) => r.id === "r3")).toMatchObject({ status: "approved", reviewerId: "p-pres" });
   });
@@ -189,8 +196,9 @@ describe("submitRequest / reviewRequest", () => {
     expect(err(reviewRequest(s, { requestId: id, decision: "approve" }, "p-pres", TODAY))).toMatch(/迴避/);
     ok(reviewRequest(s, { requestId: id, decision: "approve" }, "p-fin", TODAY));
   });
-  it("部員不能審核；已審過不能再審", () => {
-    expect(err(reviewRequest(seed, { requestId: "r3", decision: "approve" }, "p-m1", TODAY))).toMatch(/財務或會長/);
+  it("公開身分不能審核；已審過不能再審", () => {
+    const withPub = { ...seed, people: [...seed.people, { id: "pub", name: "訪客", role: "public" as const }] };
+    expect(err(reviewRequest(withPub, { requestId: "r3", decision: "approve" }, "pub", TODAY))).toBeTruthy();
     expect(err(reviewRequest(seed, { requestId: "r1", decision: "approve" }, "p-fin", TODAY))).toMatch(/已審核/);
   });
 });
@@ -202,7 +210,7 @@ describe("submitClaim", () => {
     const s = ok(submitClaim(seed, base, "p-m1", TODAY));
     expect(s.claims.at(-1)).toMatchObject({ status: "submitted", submittedAt: TODAY });
   });
-  it("部員不能代別人送", () => {
+  it("幹部不能代別人送", () => {
     expect(err(submitClaim(seed, base, "p-m2", TODAY))).toMatch(/自己/);
   });
   it("1000 元以上要有核可的申請單", () => {
@@ -242,8 +250,11 @@ describe("reviewClaim", () => {
     const s = ok(reviewClaim(seed, { claimId: "c1", decision: "reject", rejectReasons: ["bad_proof"] }, "p-fin", TODAY));
     expect(s.claims.find((c) => c.id === "c1")).toMatchObject({ status: "rejected", rejectReasons: ["bad_proof"] });
   });
-  it("member 不能審核", () => {
-    expect(err(reviewClaim(seed, { claimId: "c1", decision: "approve" }, "p-m1", TODAY))).toMatch(/財務或會長/);
+  it("公開身分不能審核；一般幹部可審別人的單", () => {
+    const withPub = { ...seed, people: [...seed.people, { id: "pub", name: "訪客", role: "public" as const }] };
+    expect(err(reviewClaim(withPub, { claimId: "c1", decision: "approve" }, "pub", TODAY))).toBeTruthy();
+    ok(reviewClaim(seed, { claimId: "c1", decision: "approve" }, "p-m1", TODAY));
+    expect(err(reviewClaim(seed, { claimId: "c1", decision: "approve" }, "p-m2", TODAY))).toMatch(/迴避/);
   });
   it("迴避原則：財務不能審自己的核銷單", () => {
     const s = ok(submitClaim(seed, {
@@ -296,7 +307,7 @@ describe("disburseClaim", () => {
   it("專款不能用在非限定科目", () => {
     expect(err(disburseClaim(seed, { claimId: "c3", payFundId: "f-grant" }, "p-fin", TODAY))).toMatch(/專款/);
   });
-  it("只有已核可的能撥；會長與部員不能撥", () => {
+  it("只有已核可的能撥；幹部不能撥一般單", () => {
     expect(err(disburseClaim(seed, { claimId: "c1", payFundId: "f-cash" }, "p-fin", TODAY))).toMatch(/已核可/);
     expect(err(disburseClaim(seed, { claimId: "c3", payFundId: "f-cash" }, "p-pres", TODAY))).toMatch(/財務/);
     expect(err(disburseClaim(seed, { claimId: "c3", payFundId: "f-cash" }, "p-m5", TODAY))).toBeTruthy();
@@ -334,7 +345,7 @@ describe("handoverAll 不移交已報廢財物", () => {
         { id: "as-junk", name: "壞掉的延長線", category: "器材", qty: 1, unit: "條", location: "辦公室", custodianId: from, status: "disposed" as const },
       ],
     };
-    const to = seed.people.find((p) => p.id !== from && p.role === "member")!.id;
+    const to = seed.people.find((p) => p.id !== from && p.role === "officer")!.id;
     const r = handoverAll(state, { fromId: from, toId: to }, "p-fin", "2025-12-20");
     if ("error" in r) throw new Error(r.error);
     expect(r.state.assets.find((a) => a.id === "as-junk")!.custodianId).toBe(from);
@@ -342,8 +353,8 @@ describe("handoverAll 不移交已報廢財物", () => {
   });
 });
 
-describe("財務本人代墊的核銷單由會長撥款", () => {
-  it("財務不能撥自己的單，會長可以；一般單會長不能撥", async () => {
+describe("財務本人代墊的核銷單由幹部撥款", () => {
+  it("財務不能撥自己的單，幹部可以；一般單幹部不能撥", async () => {
     const { submitClaim, reviewClaim, disburseClaim } = await import("./actions");
     const { seed } = await import("./seed");
     const today = "2025-12-20";
@@ -359,8 +370,70 @@ describe("財務本人代墊的核銷單由會長撥款", () => {
     const r3 = disburseClaim(s, { claimId: cid, payFundId: "f-cash" }, "p-pres", today);
     if ("error" in r3) throw new Error(r3.error);
     expect(r3.state.claims.find((c) => c.id === cid)!.status).toBe("disbursed");
-    // 一般部員的已核可單：會長不能撥
+    // 一般幹部的已核可單：幹部不能撥
     const approved = seed.claims.find((c) => c.status === "approved")!;
     expect("error" in disburseClaim(seed, { claimId: approved.id, payFundId: "f-school" }, "p-pres", today)).toBe(true);
+  });
+});
+
+describe("期初設定", () => {
+  const empty = { ...seed, departments: [], budget: [], funds: [], entries: [], claims: [], requests: [], assets: [], custody: [], transfers: [], amendments: [] };
+  it("addDepartment：成功、重名與非財務被擋", () => {
+    const s = ok(addDepartment(empty, { name: " 秘書部 " }, "p-fin", TODAY));
+    expect(s.departments).toMatchObject([{ name: "秘書部" }]);
+    expect(err(addDepartment(s, { name: "秘書部" }, "p-fin", TODAY))).toMatch(/同名/);
+    expect(err(addDepartment(s, { name: "  " }, "p-fin", TODAY))).toBeTruthy();
+    expect(err(addDepartment(s, { name: "公關部" }, "p-m1", TODAY))).toMatch(/財務/);
+  });
+  const withDept = ok(addDepartment(empty, { name: "秘書部" }, "p-fin", TODAY));
+  const deptId = withDept.departments[0].id;
+  const line = { dept: deptId, category: "雜支", item: "文具", direction: "expense" as const, planned: 1500 };
+  it("addBudgetLine：成功掛在當期，重複／負數／找不到部門被擋", () => {
+    const s = ok(addBudgetLine(withDept, line, "p-fin", TODAY));
+    expect(s.budget).toMatchObject([{ termId: seed.term.id, dept: deptId, planned: 1500 }]);
+    expect(err(addBudgetLine(s, line, "p-fin", TODAY))).toMatch(/相同/);
+    expect(err(addBudgetLine(withDept, { ...line, planned: -1 }, "p-fin", TODAY))).toMatch(/非負整數/);
+    expect(err(addBudgetLine(withDept, { ...line, planned: 1.5 }, "p-fin", TODAY))).toBeTruthy();
+    expect(err(addBudgetLine(withDept, { ...line, dept: "ghost" }, "p-fin", TODAY))).toMatch(/部門/);
+    expect(err(addBudgetLine(withDept, line, "p-pres", TODAY))).toMatch(/財務/);
+  });
+  it("addBudgetLine：同款項換學期或換部門可重複登記", () => {
+    const s = ok(addBudgetLine(withDept, line, "p-fin", TODAY));
+    const other = ok(addDepartment(s, { name: "公關部" }, "p-fin", TODAY));
+    ok(addBudgetLine(other, { ...line, dept: other.departments[1].id }, "p-fin", TODAY));
+    ok(addBudgetLine({ ...s, term: { ...s.term, id: "115-1" } }, line, "p-fin", TODAY));
+  });
+  it("addFund：成功（含專款）、保管人／科目不存在被擋", () => {
+    const withLine = ok(addBudgetLine(withDept, line, "p-fin", TODAY));
+    const lineId = withLine.budget[0].id;
+    const s = ok(addFund(withLine, { name: "現金袋", kind: "cash", custodianId: "p-m1" }, "p-fin", TODAY));
+    expect(s.funds).toMatchObject([{ name: "現金袋", custodianId: "p-m1" }]);
+    const g = ok(addFund(withLine, { name: "補助", kind: "grant", custodianId: "p-m1", restrictedTo: [lineId], deadline: "2026-12-31" }, "p-fin", TODAY));
+    expect(g.funds[0]).toMatchObject({ restrictedTo: [lineId], deadline: "2026-12-31" });
+    expect(err(addFund(withLine, { name: "x", kind: "cash", custodianId: "ghost" }, "p-fin", TODAY))).toMatch(/保管人/);
+    expect(err(addFund(withLine, { name: "x", kind: "grant", custodianId: "p-m1", restrictedTo: ["nope"] }, "p-fin", TODAY))).toMatch(/專款/);
+    expect(err(addFund(withLine, { name: "x", kind: "cash", custodianId: "p-m1" }, "p-m1", TODAY))).toMatch(/財務/);
+  });
+});
+
+describe("ACTIONS 登錄表", () => {
+  it("涵蓋所有 action", async () => {
+    const { ACTIONS } = await import("./actions");
+    expect(Object.keys(ACTIONS)).toHaveLength(15);
+    expect(ACTIONS.addFund).toBe(addFund);
+  });
+});
+
+describe("幹部權限", () => {
+  it("幹部不能審自己的單", () => {
+    const s = ok(submitRequest(seed, { lineId: "b-xmas", applicantId: "p-m1", amount: 800, purpose: "貼紙" }, "p-m1", TODAY));
+    expect(err(reviewRequest(s, { requestId: s.requests.at(-1)!.id, decision: "approve" }, "p-m1", TODAY))).toMatch(/迴避/);
+  });
+  it("財務代墊的單：幹部能撥、財務本人不能撥", () => {
+    let s = ok(submitClaim(seed, { lineId: "b-misc", applicantId: "p-fin", spentAt: TODAY, items: [{ title: "膠帶", unitPrice: 100, qty: 1, unit: "捲", proof: "receipt" }] }, "p-fin", TODAY));
+    const claimId = s.claims.at(-1)!.id;
+    s = ok(reviewClaim(s, { claimId, decision: "approve" }, "p-m1", TODAY));
+    expect(err(disburseClaim(s, { claimId, payFundId: "f-cash" }, "p-fin", TODAY))).toMatch(/迴避/);
+    ok(disburseClaim(s, { claimId, payFundId: "f-cash" }, "p-m2", TODAY));
   });
 });

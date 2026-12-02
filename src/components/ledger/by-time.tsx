@@ -9,14 +9,13 @@ import { useLedger } from "@/components/store";
 import type { Direction } from "@/lib/ledger/types";
 import { PROOF_LABEL } from "./form";
 
-export function ByTime({ deptIds, showTransfers }: { deptIds: string[]; showTransfers: boolean }) {
+export function ByTime() {
   const { state, person } = useLedger();
   const [fundId, setFundId] = useState("");
   const [direction, setDirection] = useState("");
   const rows = runningLedger(state, {
     fundId: fundId || undefined,
     direction: (direction || undefined) as Direction | undefined,
-    ...(deptIds.length === 1 ? { dept: deptIds[0] } : {}),
   });
   const fundName = (id: string) => state.funds.find((f) => f.id === id)?.name ?? id;
   const lineName = (id: string) => state.budget.find((l) => l.id === id)?.item ?? id;
@@ -93,7 +92,7 @@ export function ByTime({ deptIds, showTransfers }: { deptIds: string[]; showTran
         </TableWrap>
       )}
 
-      {showTransfers && state.transfers.length > 0 && (
+      {state.transfers.length > 0 && (
         <div className="mt-6">
           <h2 className="mb-2 text-sm font-extrabold">調撥紀錄</h2>
           <TableWrap>

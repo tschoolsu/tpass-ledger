@@ -3,22 +3,21 @@
 import { useState } from "react";
 import { Button, Input, Select } from "tpass-ui";
 import { useLedger } from "@/components/store";
-import { addTransfer } from "@/lib/ledger/actions";
 import { fundBalance } from "@/lib/ledger/compute";
 import { Money } from "@/components/ui";
 import { Field, FormError } from "./form";
 
 export function TransferForm({ onDone }: { onDone: () => void }) {
-  const { state, run } = useLedger();
-  const [from, setFrom] = useState(state.funds[0].id);
-  const [to, setTo] = useState(state.funds[1]?.id ?? state.funds[0].id);
+  const { state, run, pending } = useLedger();
+  const [from, setFrom] = useState(state.funds[0]?.id ?? "");
+  const [to, setTo] = useState(state.funds[1]?.id ?? state.funds[0]?.id ?? "");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = run(addTransfer, {
+    const err = await run("addTransfer", {
       fromFundId: from,
       toFundId: to,
       amount: Number(amount),
@@ -59,7 +58,7 @@ export function TransferForm({ onDone }: { onDone: () => void }) {
       </p>
       <div className="space-y-3 sm:col-span-2">
         <FormError msg={error} />
-        <Button type="submit" variant="primary">
+        <Button type="submit" disabled={pending} variant="primary">
           送出調撥
         </Button>
       </div>

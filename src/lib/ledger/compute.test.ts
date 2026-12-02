@@ -127,14 +127,16 @@ describe("pendingAdvances", () => {
 });
 
 describe("canReview / needsRequest", () => {
-  it("財務、會長可審；自己不能審自己", () => {
+  it("財務、幹部可審；自己不能審自己", () => {
     expect(canReview(seed, "p-fin", "p-m1")).toBe(true);
     expect(canReview(seed, "p-pres", "p-m1")).toBe(true);
     expect(canReview(seed, "p-fin", "p-fin")).toBe(false);
     expect(canReview(seed, "p-pres", "p-pres")).toBe(false);
   });
-  it("部員與不存在的人不能審", () => {
-    expect(canReview(seed, "p-m1", "p-m2")).toBe(false);
+  it("幹部可審別人；公開身分與不存在的人不能審", () => {
+    expect(canReview(seed, "p-m1", "p-m2")).toBe(true);
+    const s = { ...seed, people: [...seed.people, { id: "pub", name: "訪客", role: "public" as const }] };
+    expect(canReview(s, "pub", "p-m2")).toBe(false);
     expect(canReview(seed, "ghost", "p-m2")).toBe(false);
   });
   it("1000 元門檻", () => {
@@ -213,7 +215,7 @@ describe("publicView", () => {
 describe("seed 結構", () => {
   it("人員與狀態涵蓋", () => {
     expect(seed.people.filter((p) => p.role === "finance")).toHaveLength(1);
-    expect(seed.people.filter((p) => p.role === "president")).toHaveLength(1);
+    expect(seed.people.filter((p) => p.role === "officer")).toHaveLength(8);
     expect(new Set(seed.claims.map((c) => c.status))).toEqual(
       new Set(["submitted", "approved", "rejected", "disbursed"]),
     );
@@ -279,6 +281,14 @@ const world = (requests: SpendRequest[], claims: Claim[]): LedgerState => ({
   ...seed, requests, claims,
 });
 const stageOf = (s: LedgerState, id: string) => threads(s).find((t) => t.id === id)!;
+
+describe("threads 不受角色過濾", () => {
+  it("幹部看得到別人的 thread", () => {
+    const owners = new Set(threads(seed).map((t) => t.ownerId));
+    expect(owners.has("p-m2")).toBe(true);
+    expect(todoFor(seed, "p-m1", SEED_TODAY).some((t) => t.key === "review:c1")).toBe(true);
+  });
+});
 
 describe("threads", () => {
   it("七種 stage 全部推得出來", () => {
@@ -364,14 +374,14 @@ describe("todoFor", () => {
     expect(todos.find((t) => t.title.includes("貨運費"))).toMatchObject({ urgency: "now", cta: "去處理", href: "/ledger" });
     expect(todos.find((t) => t.title.includes("選票"))!.urgency).toBe("info");
   });
-  it("會長是申請人時，看不到自己的那張", () => {
+  it("幹部是申請人時，看不到自己的那張", () => {
     const s = world([req({ applicantId: "p-pres" }), req({ id: "rq2", applicantId: "p-m1" })], []);
     const keys = todoFor(s, "p-pres", "2025-12-02").map((t) => t.key);
     expect(keys).not.toContain("review:rq");
     expect(keys).toContain("review:rq2");
     expect(todoFor(s, "p-fin", "2025-12-02").map((t) => t.key)).toContain("review:rq");
   });
-  it("部員看得到自己 awaiting_claim 與被駁回的單，看不到別人的", () => {
+  it("幹部看得到自己 awaiting_claim 與被駁回的單，看不到別人的 awaiting_claim", () => {
     const s = world(
       [req({ status: "approved", reviewedAt: "2025-12-02" }), req({ id: "rq2", applicantId: "p-m2", status: "approved" })],
       [],
@@ -382,7 +392,7 @@ describe("todoFor", () => {
     expect(todos[0].detail).toContain("2,000");
     const rej = todoFor(seed, "p-m6", SEED_TODAY).find((t) => t.key === "rejected:c4");
     expect(rej).toMatchObject({ cta: "看駁回原因" });
-    expect(todoFor(seed, "p-m3", SEED_TODAY).some((t) => t.key.startsWith("review:"))).toBe(false);
+    expect(todoFor(seed, "p-m3", SEED_TODAY).some((t) => t.key.startsWith("review:"))).toBe(true);
   });
   it("自己保管的 lent／lost 財物產生 soon，在庫的不產生", () => {
     const m2 = todoFor(seed, "p-m2", SEED_TODAY);

@@ -6,6 +6,7 @@ import { useLedger } from "@/components/store";
 import { Money } from "@/components/ui";
 import { lineSummary, needsRequest, REQUEST_THRESHOLD } from "@/lib/ledger/compute";
 import { Field } from "@/components/ledger/form";
+import { SetupNeeded } from "@/components/setup-needed";
 import { ClaimForm } from "./claim-form";
 import { RequestForm } from "./request-form";
 
@@ -16,9 +17,8 @@ export function NewDocument({ onDone }: { onDone: () => void }) {
   const [lineId, setLineId] = useState("");
   if (!actor) return null;
 
-  const lines = state.budget.filter(
-    (l) => l.direction === "expense" && (actor.role !== "member" || l.dept === actor.dept),
-  );
+  const lines = state.budget.filter((l) => l.direction === "expense");
+  if (lines.length === 0) return <SetupNeeded what="預算科目" />;
   const sum = lineId ? lineSummary(state, lineId) : null;
   const n = Number(amount);
   const ready = n > 0 && lineId !== "";

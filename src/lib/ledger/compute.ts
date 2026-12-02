@@ -180,7 +180,7 @@ export function pendingAdvances(state: LedgerState): PendingAdvance[] {
     }));
 }
 
-/** 迴避原則：只有 finance／president 能審，而且不能是申請人本人 */
+/** 迴避原則：只有 finance／officer 能審，而且不能是申請人本人 */
 export function canReview(
   state: LedgerState,
   reviewerId: string,
@@ -188,13 +188,13 @@ export function canReview(
 ): boolean {
   const p = state.people.find((x) => x.id === reviewerId);
   if (!p) return false;
-  if (p.role !== "finance" && p.role !== "president") return false;
+  if (p.role !== "finance" && p.role !== "officer") return false;
   return reviewerId !== applicantId;
 }
 
 /**
  * 誰能撥款：要有審核權且不是申請人（迴避），並且自己是財務，或申請人就是財務。
- * 一般單據由財務撥；財務自己代墊的單改由會長撥，否則這張單沒有人能撥。
+ * 一般單據由財務撥；財務自己代墊的單改由幹部撥，否則這張單沒有人能撥。
  */
 export function canPayout(state: LedgerState, actorId: string, applicantId: string): boolean {
   if (!canReview(state, actorId, applicantId)) return false;
@@ -529,7 +529,7 @@ export function todoFor(
     state.people.find((p) => p.id === id)?.name ?? "未知";
   const itemOf = (lineId: string) =>
     state.budget.find((l) => l.id === lineId)?.item ?? "未分類";
-  const isReviewer = me.role === "finance" || me.role === "president";
+  const isReviewer = me.role === "finance" || me.role === "officer";
   const out: Todo[] = [];
 
   for (const t of threads(state)) {

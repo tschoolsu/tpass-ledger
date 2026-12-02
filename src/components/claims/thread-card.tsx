@@ -84,7 +84,7 @@ export function ThreadCard({ thread: t, mine }: { thread: Thread; mine: boolean 
   const claim = t.claim;
   const reviewable = canReview(state, actor.id, t.ownerId);
   const isOwner = actor.id === t.ownerId;
-  const privileged = actor.role === "finance" || actor.role === "president";
+  const privileged = actor.role === "finance" || actor.role === "officer";
   const inReview = t.stage === "request_review" || t.stage === "claim_review" || t.stage === "awaiting_payout";
   const lines = claim?.items ?? [];
   const fundName = state.funds.find((f) => f.id === claim?.payFundId)?.name;

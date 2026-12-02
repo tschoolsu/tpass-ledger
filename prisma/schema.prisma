@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 日期一律存 String YYYY-MM-DD（同 domain 的 ISODate）；金額 Int（元）；id 由 domain 產生。
+
+model Person {
+  id         String   @id // = T-Pass sub
+  name       String
+  email      String
+  role       String // 登入時的快照
+  lastSeenAt DateTime @default(now())
+
+  funds        Fund[]
+  assets       Asset[]
+  custodyFrom  CustodyTransfer[] @relation("custodyFrom")
+  custodyTo    CustodyTransfer[] @relation("custodyTo")
+  entries      Entry[]
+  transfers    Transfer[]
+  requests     SpendRequest[]    @relation("requestApplicant")
+  reviewedReqs SpendRequest[]    @relation("requestReviewer")
+  claims       Claim[]           @relation("claimApplicant")
+  reviewedClms Claim[]           @relation("claimReviewer")
+}
+
+model Term {
+  id    String @id // "114-1"
+  name  String
+  start String
+  end   String
+
+  budget    BudgetLine[]
+  entries   Entry[]
+  transfers Transfer[]
+  requests  SpendRequest[]
+  claims    Claim[]
+}
+
+model Department {
+  id   String @id
+  name String
+  sort Int    @default(0)
+}
+
+model Fund {
+  id           String  @id
+  name         String
+  kind         String // school_account | cash | grant
+  custodianId  String
+  custodian    Person  @relation(fields: [custodianId], references: [id])
+  restrictedTo Json? // BudgetLine.id[]
+  deadline     String?
+
+  entries      Entry[]
+  transfersOut Transfer[] @relation("transferFrom")
+  transfersIn  Transfer[] @relation("transferTo")
+  claims       Claim[]
+
+  @@index([custodianId])
+}
+
+model Asset {
+  id          String  @id
+  name        String
+  category    String
+  qty         Int
+  unit        String
+  location    String
+  custodianId String
+  custodian   Person  @relation(fields: [custodianId], references: [id])
+  status      String // in_stock | lent | lost | disposed
+  entryId     String?
+  entry       Entry?  @relation(fields: [entryId], references: [id])
+  acquiredAt  String?
+  note        String?
+
+  @@index([custodianId])
+  @@index([entryId])
+}
+
+model CustodyTransfer {
+  id         String  @id
+  targetKind String // fund | asset
+  targetId   String
+  fromId     String
+  from       Person  @relation("custodyFrom", fields: [fromId], references: [id])
+  toId       String
+  to         Person  @relation("custodyTo", fields: [toId], references: [id])
+  date       String
+  batchId    String?
+  note       String?
+
+  @@index([targetKind, targetId])
+  @@index([fromId])
+  @@index([toId])
+  @@index([batchId])
+}
+
+model BudgetLine {
+  id        String  @id
+  termId    String
+  term      Term    @relation(fields: [termId], references: [id])
+  dept      String
+  category  String
+  item      String
+  direction String // income | expense
+  planned   Int
+  note      String?
+
+  amendments BudgetAmendment[]
+  entries    Entry[]
+  requests   SpendRequest[]
+  claims     Claim[]
+
+  @@index([termId])
+}
+
+model BudgetAmendment {
+  id         String     @id
+  lineId     String
+  line       BudgetLine @relation(fields: [lineId], references: [id])
+  delta      Int
+  reason     String
+  approvedAt String
+  ref        String?
+
+  @@index([lineId])
+}
+
+model Entry {
+  id           String      @id
+  termId       String
+  term         Term        @relation(fields: [termId], references: [id])
+  date         String
+  occurredAt   String?
+  lineId       String?
+  line         BudgetLine? @relation(fields: [lineId], references: [id])
+  dept         String
+  title        String
+  unitPrice    Int
+  qty          Int
+  unit         String
+  direction    String // income | expense
+  fundId       String
+  fund         Fund        @relation(fields: [fundId], references: [id])
+  handlerId    String
+  handler      Person      @relation(fields: [handlerId], references: [id])
+  proof        String // invoice | receipt | school_receipt | none
+  proofUrl     String?
+  claimId      String?
+  note         String?
+  publicDetail Boolean?
+
+  assets Asset[]
+
+  @@index([termId, date])
+  @@index([lineId])
+  @@index([fundId])
+  @@index([handlerId])
+  @@index([claimId])
+}
+
+model Transfer {
+  id         String  @id
+  termId     String
+  term       Term    @relation(fields: [termId], references: [id])
+  date       String
+  fromFundId String
+  fromFund   Fund    @relation("transferFrom", fields: [fromFundId], references: [id])
+  toFundId   String
+  toFund     Fund    @relation("transferTo", fields: [toFundId], references: [id])
+  amount     Int
+  operatorId String
+  operator   Person  @relation(fields: [operatorId], references: [id])
+  note       String?
+
+  @@index([termId])
+  @@index([fromFundId])
+  @@index([toFundId])
+  @@index([operatorId])
+}
+
+model SpendRequest {
+  id          String     @id
+  termId      String
+  term        Term       @relation(fields: [termId], references: [id])
+  lineId      String
+  line        BudgetLine @relation(fields: [lineId], references: [id])
+  applicantId String
+  applicant   Person     @relation("requestApplicant", fields: [applicantId], references: [id])
+  amount      Int
+  purpose     String
+  submittedAt String
+  status      String // submitted | approved | rejected
+  reviewerId  String?
+  reviewer    Person?    @relation("requestReviewer", fields: [reviewerId], references: [id])
+  reviewedAt  String?
+  reviewNote  String?
+
+  claims Claim[]
+
+  @@index([termId])
+  @@index([lineId])
+  @@index([applicantId])
+}
+
+model Claim {
+  id             String        @id
+  termId         String
+  term           Term          @relation(fields: [termId], references: [id])
+  lineId         String
+  line           BudgetLine    @relation(fields: [lineId], references: [id])
+  requestId      String?
+  request        SpendRequest? @relation(fields: [requestId], references: [id])
+  applicantId    String
+  applicant      Person        @relation("claimApplicant", fields: [applicantId], references: [id])
+  items          Json // ClaimItem[]
+  spentAt        String
+  submittedAt    String
+  status         String // submitted | approved | rejected | disbursed
+  reviewerId     String?
+  reviewer       Person?       @relation("claimReviewer", fields: [reviewerId], references: [id])
+  reviewedAt     String?
+  approvedAmount Int?
+  rejectReasons  Json? // RejectReason[]
+  reviewNote     String?
+  payFundId      String?
+  payFund        Fund?         @relation(fields: [payFundId], references: [id])
+  disbursedAt    String?
+
+  @@index([termId])
+  @@index([lineId])
+  @@index([requestId])
+  @@index([applicantId])
+  @@index([payFundId])
+}

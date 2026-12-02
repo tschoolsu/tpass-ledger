@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { Button, Input, Select } from "tpass-ui";
 import { Plus, Trash2 } from "lucide-react";
-import { useLedger, TODAY } from "@/components/store";
+import { useLedger } from "@/components/store";
 import { Money } from "@/components/ui";
-import { submitClaim } from "@/lib/ledger/actions";
 import { claimTotal, needsRequest } from "@/lib/ledger/compute";
 import type { ClaimItem, ProofKind } from "@/lib/ledger/types";
 import { Field, FormError, PROOF_OPTIONS } from "@/components/ledger/form";
@@ -40,8 +39,8 @@ export function ClaimForm({
   requestId?: string;
   onDone: () => void;
 }) {
-  const { actor, run } = useLedger();
-  const [spentAt, setSpentAt] = useState<string>(TODAY);
+  const { actor, run, pending, today } = useLedger();
+  const [spentAt, setSpentAt] = useState<string>(today);
   const [rows, setRows] = useState<Row[]>(() => [blank()]);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,9 +59,9 @@ export function ClaimForm({
   const patch = (key: number, p: Partial<Row>) =>
     setRows(rows.map((r) => (r.key === key ? { ...r, ...p } : r)));
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = run(submitClaim, {
+    const err = await run("submitClaim", {
       lineId,
       requestId,
       applicantId: actor!.id,
@@ -136,7 +135,7 @@ export function ClaimForm({
         </p>
       )}
       <FormError msg={error} />
-      <Button type="submit" variant="primary">
+      <Button type="submit" disabled={pending} variant="primary">
         送出核銷單
       </Button>
     </form>

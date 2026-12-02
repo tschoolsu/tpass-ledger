@@ -1,20 +1,26 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, type ComponentType } from "react";
-import { LedgerProvider } from "@/components/store";
-import { Shell } from "@/components/shell";
-import OverviewPage from "@/app/page";
-import LedgerPage from "@/app/ledger/page";
-import ClaimsPage from "@/app/claims/page";
-import CustodyPage from "@/app/custody/page";
-import PublicPage from "@/app/public/page";
+import { publicView } from "@/lib/ledger/compute";
+import { OverviewPage } from "@/components/pages/overview-page";
+import { LedgerPage } from "@/components/pages/ledger-page";
+import { ClaimsPage } from "@/components/pages/claims-page";
+import { CustodyPage } from "@/components/pages/custody-page";
+import { PublicPage } from "@/components/pages/public-page";
+import { LocalLedgerProvider, useLocal } from "./local-store";
+import { ProtoShell } from "./proto-shell";
 import { usePathname } from "next/navigation";
+
+function ProtoPublic() {
+  const { state, today } = useLocal();
+  return <PublicPage view={publicView(state)} terms={[state.term]} today={today} />;
+}
 
 const PAGES: Record<string, ComponentType> = {
   "/": OverviewPage,
   "/ledger": LedgerPage,
   "/claims": ClaimsPage,
   "/custody": CustodyPage,
-  "/public": PublicPage,
+  "/public": ProtoPublic,
 };
 
 function Current() {
@@ -41,11 +47,11 @@ function App() {
       <p className="mx-auto w-full max-w-6xl py-1 text-[11px] leading-snug text-muted-foreground">
         這是原型：資料是假的、存在你自己的瀏覽器。上方「以此身分檢視」可以切換身分（財務／會長／部員／公開未登入）看各自的畫面；按右邊的重設鈕回到初始資料。
       </p>
-      <LedgerProvider>
-        <Shell>
+      <LocalLedgerProvider>
+        <ProtoShell>
           <Current />
-        </Shell>
-      </LedgerProvider>
+        </ProtoShell>
+      </LocalLedgerProvider>
     </div>
   );
 }

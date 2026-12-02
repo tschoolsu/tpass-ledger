@@ -13,9 +13,9 @@ import { AddAssetForm, EditAssetForm, STATUS, STATUS_OPTIONS } from "./asset-for
 import { TransferForm } from "./transfer-form";
 
 function AssetDetail({ asset }: { asset: Asset }) {
-  const { state, actor, person } = useLedger();
-  const privileged = actor?.role === "finance" || actor?.role === "president";
-  const canEdit = privileged || actor?.id === asset.custodianId;
+  const { state, actor, person, readOnly } = useLedger();
+  const privileged = actor?.role === "finance" || actor?.role === "officer";
+  const canEdit = !readOnly && (privileged || actor?.id === asset.custodianId);
   const canTransfer = actor?.role === "finance" || actor?.id === asset.custodianId;
   const entry = state.entries.find((e) => e.id === asset.entryId);
   const history = state.custody
@@ -113,11 +113,11 @@ function AssetRow({ asset }: { asset: Asset }) {
 }
 
 export function AssetsTab() {
-  const { state, actor } = useLedger();
+  const { state, actor, readOnly } = useLedger();
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState<"" | AssetStatus>("");
   const [custodian, setCustodian] = useState("");
-  const privileged = actor?.role === "finance" || actor?.role === "president";
+  const privileged = actor?.role === "finance" || actor?.role === "officer";
 
   const categories = [...new Set(state.assets.map((a) => a.category))];
   const custodians = state.people.filter((p) => state.assets.some((a) => a.custodianId === p.id));
@@ -130,7 +130,7 @@ export function AssetsTab() {
 
   return (
     <div className="space-y-4">
-      {privileged && (
+      {privileged && !readOnly && (
         <FormPanel title="新增財物" icon={<Plus className="h-4 w-4" />}>
           {(close) => <AddAssetForm onDone={close} />}
         </FormPanel>

@@ -1,12 +1,13 @@
 "use client";
 
 import { Card } from "tpass-ui";
-import { ArrowRightLeft } from "lucide-react";
-import { useLedger, TODAY } from "@/components/store";
+import { ArrowRightLeft, Plus } from "lucide-react";
+import { useLedger } from "@/components/store";
 import { Money, Pill } from "@/components/ui";
 import { daysBetween, fundBalance } from "@/lib/ledger/compute";
 import type { Fund, FundKind } from "@/lib/ledger/types";
 import { FormPanel } from "@/components/ledger/form";
+import { AddFundForm } from "./fund-form";
 import { TransferForm } from "./transfer-form";
 
 const KIND: Record<FundKind, { label: string; tone: "blue" | "green" | "orange" }> = {
@@ -16,9 +17,9 @@ const KIND: Record<FundKind, { label: string; tone: "blue" | "green" | "orange" 
 };
 
 function FundCard({ fund }: { fund: Fund }) {
-  const { state, actor, person } = useLedger();
+  const { state, actor, person, today } = useLedger();
   const canTransfer = actor?.role === "finance" || actor?.id === fund.custodianId;
-  const left = fund.deadline ? daysBetween(TODAY, fund.deadline) : null;
+  const left = fund.deadline ? daysBetween(today, fund.deadline) : null;
   const lineName = (id: string) => state.budget.find((l) => l.id === id)?.item ?? id;
 
   return (
@@ -61,12 +62,23 @@ function FundCard({ fund }: { fund: Fund }) {
 }
 
 export function MoneyTab() {
-  const { state } = useLedger();
+  const { state, actor, readOnly } = useLedger();
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {state.funds.map((f) => (
-        <FundCard key={f.id} fund={f} />
-      ))}
+    <div className="space-y-4">
+      {actor?.role === "finance" && !readOnly && (
+        <FormPanel title="新增存放位置" icon={<Plus className="h-4 w-4" />}>
+          {(close) => <AddFundForm onDone={close} />}
+        </FormPanel>
+      )}
+      {state.funds.length === 0 ? (
+        <p className="text-sm text-muted-foreground">還沒有存放位置。請財務先新增（學校專戶、現金袋等），每個位置要指定一位保管人。</p>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {state.funds.map((f) => (
+            <FundCard key={f.id} fund={f} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

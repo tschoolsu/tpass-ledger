@@ -7,12 +7,11 @@ export type Money = number;
 /** ISO 日期 YYYY-MM-DD */
 export type ISODate = string;
 
-export type Role = "finance" | "president" | "member" | "public";
+export type Role = "finance" | "officer" | "public";
 
 export interface Person {
   id: string;
   name: string;
-  dept: string; // Department.id
   role: Role;
 }
 
