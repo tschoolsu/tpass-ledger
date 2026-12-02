@@ -33,4 +33,4 @@
 
 ## 4. 上線（人做）
 
-見 README〈上線〉。重點：registry 登記 `ledger`（port 3010、db `t_ledger`、strategy `migrate`）、auth `/admin` 給財務 admin、幹部 moderator。
+見 README〈上線〉。重點：registry 登記 `ledger`（port 3011、db `t_ledger`、strategy `migrate`）、auth `/admin` 給財務 admin、幹部 moderator。

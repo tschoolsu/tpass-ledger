@@ -11,7 +11,7 @@
 pnpm install
 cp .env.example .env.local      # 填 auth 位址與 DATABASE_URL
 pnpm exec prisma migrate deploy
-pnpm dev                        # https://ledger.lvh.me:3010
+pnpm dev                        # https://ledger.lvh.me:3011
 ```
 
 驗證：`pnpm test`、`pnpm exec tsc --noEmit`、`pnpm lint`、`pnpm build`。
@@ -25,7 +25,7 @@ pnpm dev                        # https://ledger.lvh.me:3010
 1. **registry**：`tpass-registry` 分支 `add-ledger` 開 PR 並合併（`deployed` 先維持 `false`）。
 2. **GitHub**：建 `tschoolsu/tpass-ledger`，push 這個 repo。
 3. **Cloudflare**：加 `ledger` 子網域 DNS（A 記錄、橘雲）。
-4. **主機 root 段**：建 role／db `t_ledger`；nginx 抄一份改 `server_name` 與 port `3010`。
+4. **主機 root 段**：建 role／db `t_ledger`；nginx 抄一份改 `server_name` 與 port `3011`。
 5. **主機 service 段**：clone → 照 `.env.example` 填 `.env` → `pnpm install` → `next typegen` → `prisma generate && prisma migrate deploy` → `pnpm build` → `pm2 start ecosystem.config.js && pm2 save`。
 6. **註冊表收尾**：主機 `service.json` 加 ledger，重新部署 auth 與 portal。
 7. **權限**：auth `/admin` 給財務 `admin`、會長與幹部 `moderator`。

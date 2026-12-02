@@ -20,7 +20,7 @@
 // 本服務在主機上的 port。真相同時記在 /home/service/service.json 的 port 欄位
 // （deploy.sh 的部署後健康檢查讀它），兩邊要一致——改一邊就改兩邊。
 // PORT env 可覆蓋，方便臨時錯開或在別的機器上跑。
-const PORT = Number(process.env.PORT) || 3010;
+const PORT = Number(process.env.PORT) || 3011;
 
 // 記憶體上限的兩個出口。預設值的理由見下面 max_memory_restart 與 NODE_OPTIONS 的註解。
 const MAX_MEMORY = process.env.PM2_MAX_MEMORY || "1G";
