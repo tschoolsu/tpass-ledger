@@ -18,6 +18,7 @@ export interface Person {
 export interface Department {
   id: string;
   name: string; // 會本部、秘書部、活動部…
+  code?: string; // 部門編號（科目的「款」），例：11、22；舊資料可能沒有
 }
 
 export interface Term {
@@ -71,13 +72,14 @@ export interface CustodyTransfer {
 
 export type Direction = "income" | "expense";
 
-/** 預算科目：部門 → 類別 → 款項，對應帳務總表「預算明細」。 */
+/** 預算科目：款（部門）→ 項（必填）→ 目（選填），對應總預算表與會計科目編號表（subjects.ts）。 */
 export interface BudgetLine {
   id: string;
   termId: string;
   dept: string;
-  category: string; // 類別：會費、活動支出費用、雜支…
-  item: string; // 款項：耶誕活動、工作坊／講座…
+  category: string; // 項名稱：辦公費、事業費、會費收入…
+  item?: string; // 目名稱：郵電費、活動費用…；沒有目就空著
+  subjectCode?: string; // 項或目的編號（"12"／"1216"）；舊資料沒有
   direction: Direction;
   planned: Money; // 期初預算（會員大會通過的數字）
   note?: string;

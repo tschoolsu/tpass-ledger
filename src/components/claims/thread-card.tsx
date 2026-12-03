@@ -9,6 +9,7 @@ import { canPayout, canReview, claimTotal, type Stage, type Thread } from "@/lib
 import { FormPanel, PROOF_LABEL } from "@/components/ledger/form";
 import { ClaimForm } from "./claim-form";
 import { ClaimReview, Disburse, REJECT_LABEL, RequestReview } from "./thread-actions";
+import { lineLabel } from "@/lib/ledger/subjects";
 
 const FULL_STEPS = ["申請", "核可", "核銷", "審核", "撥款"];
 
@@ -93,7 +94,7 @@ export function ThreadCard({ thread: t, mine }: { thread: Thread; mine: boolean 
     <Card id={t.id} className="scroll-mt-32 space-y-3 p-4 target:ring-4 target:ring-primary">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="font-extrabold">{line?.item}</div>
+          <div className="font-extrabold">{line && lineLabel(line, state.departments)}</div>
           <div className="text-xs text-muted-foreground">
             {person(t.ownerId)?.name}・<span className="tabular-nums">{t.since}</span>
           </div>

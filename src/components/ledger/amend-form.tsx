@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Input, Select } from "tpass-ui";
 import { useLedger } from "@/components/store";
 import { Field, FormError } from "./form";
+import { lineLabel } from "@/lib/ledger/subjects";
 
 export function AmendForm({ onDone }: { onDone: () => void }) {
   const { state, run, pending } = useLedger();
@@ -30,7 +31,7 @@ export function AmendForm({ onDone }: { onDone: () => void }) {
           <option value="">選擇科目</option>
           {state.budget.map((l) => (
             <option key={l.id} value={l.id}>
-              {state.departments.find((d) => d.id === l.dept)?.name}・{l.category}・{l.item}
+              {state.departments.find((d) => d.id === l.dept)?.name}・{l.category}・{lineLabel(l, state.departments)}
             </option>
           ))}
         </Select>

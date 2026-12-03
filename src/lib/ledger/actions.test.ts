@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lineLabel } from "./subjects";
 import {
   addBudgetLine,
   addDepartment,
@@ -378,30 +379,50 @@ describe("財務本人代墊的核銷單由幹部撥款", () => {
 
 describe("期初設定", () => {
   const empty = { ...seed, departments: [], budget: [], funds: [], entries: [], claims: [], requests: [], assets: [], custody: [], transfers: [], amendments: [] };
-  it("addDepartment：成功、重名與非財務被擋", () => {
-    const s = ok(addDepartment(empty, { name: " 秘書部 " }, "p-fin", TODAY));
-    expect(s.departments).toMatchObject([{ name: "秘書部" }]);
-    expect(err(addDepartment(s, { name: "秘書部" }, "p-fin", TODAY))).toMatch(/同名/);
-    expect(err(addDepartment(s, { name: "  " }, "p-fin", TODAY))).toBeTruthy();
-    expect(err(addDepartment(s, { name: "公關部" }, "p-m1", TODAY))).toMatch(/財務/);
+  it("addDepartment：成功、重名／重編號／編號格式與非財務被擋", () => {
+    const s = ok(addDepartment(empty, { name: " 秘書部 ", code: "11" }, "p-fin", TODAY));
+    expect(s.departments).toMatchObject([{ name: "秘書部", code: "11" }]);
+    expect(err(addDepartment(s, { name: "秘書部", code: "12" }, "p-fin", TODAY))).toMatch(/同名/);
+    expect(err(addDepartment(s, { name: "公關部", code: "11" }, "p-fin", TODAY))).toMatch(/編號/);
+    expect(err(addDepartment(s, { name: "公關部", code: "1" }, "p-fin", TODAY))).toMatch(/兩位數字/);
+    expect(err(addDepartment(s, { name: "  ", code: "13" }, "p-fin", TODAY))).toBeTruthy();
+    expect(err(addDepartment(s, { name: "公關部", code: "13" }, "p-m1", TODAY))).toMatch(/財務/);
   });
-  const withDept = ok(addDepartment(empty, { name: "秘書部" }, "p-fin", TODAY));
+  const withDept = ok(addDepartment(empty, { name: "數位部", code: "22" }, "p-fin", TODAY));
   const deptId = withDept.departments[0].id;
-  const line = { dept: deptId, category: "雜支", item: "文具", direction: "expense" as const, planned: 1500 };
-  it("addBudgetLine：成功掛在當期，重複／負數／找不到部門被擋", () => {
+  const line = { dept: deptId, direction: "expense" as const, xiang: "12", mu: "1216", planned: 1500 };
+  it("addBudgetLine：項／目從編號表帶出名稱與編號", () => {
     const s = ok(addBudgetLine(withDept, line, "p-fin", TODAY));
-    expect(s.budget).toMatchObject([{ termId: seed.term.id, dept: deptId, planned: 1500 }]);
+    expect(s.budget).toMatchObject([
+      { termId: seed.term.id, dept: deptId, category: "事業費", item: "會務推動費用", subjectCode: "1216", planned: 1500 },
+    ]);
+    expect(lineLabel(s.budget[0], s.departments)).toBe("會務推動費用（221216）");
+    const noMu = ok(addBudgetLine(withDept, { ...line, xiang: "13", mu: undefined }, "p-fin", TODAY));
+    expect(noMu.budget[0]).toMatchObject({ category: "雜項購置", subjectCode: "13" });
+    expect(noMu.budget[0].item).toBeUndefined();
+    expect(lineLabel(noMu.budget[0], noMu.departments)).toBe("雜項購置（2213）");
+  });
+  it("addBudgetLine：重複／負數／找不到部門／項目不合被擋", () => {
+    const s = ok(addBudgetLine(withDept, line, "p-fin", TODAY));
     expect(err(addBudgetLine(s, line, "p-fin", TODAY))).toMatch(/相同/);
     expect(err(addBudgetLine(withDept, { ...line, planned: -1 }, "p-fin", TODAY))).toMatch(/非負整數/);
     expect(err(addBudgetLine(withDept, { ...line, planned: 1.5 }, "p-fin", TODAY))).toBeTruthy();
     expect(err(addBudgetLine(withDept, { ...line, dept: "ghost" }, "p-fin", TODAY))).toMatch(/部門/);
+    expect(err(addBudgetLine(withDept, { ...line, xiang: "99" }, "p-fin", TODAY))).toMatch(/項／目/);
+    expect(err(addBudgetLine(withDept, { ...line, mu: "1110" }, "p-fin", TODAY))).toMatch(/項／目/); // 目不屬於這個項
+    expect(err(addBudgetLine(withDept, { ...line, direction: "income", xiang: "12", mu: "1216" }, "p-fin", TODAY))).toMatch(/項／目/);
     expect(err(addBudgetLine(withDept, line, "p-pres", TODAY))).toMatch(/財務/);
   });
-  it("addBudgetLine：同款項換學期或換部門可重複登記", () => {
+  it("addBudgetLine：同科目換學期、換部門、換收支方向可重複登記", () => {
     const s = ok(addBudgetLine(withDept, line, "p-fin", TODAY));
-    const other = ok(addDepartment(s, { name: "公關部" }, "p-fin", TODAY));
+    const other = ok(addDepartment(s, { name: "公關部", code: "23" }, "p-fin", TODAY));
     ok(addBudgetLine(other, { ...line, dept: other.departments[1].id }, "p-fin", TODAY));
     ok(addBudgetLine({ ...s, term: { ...s.term, id: "115-1" } }, line, "p-fin", TODAY));
+    const inc = ok(addBudgetLine(s, { ...line, direction: "income", xiang: "12", mu: undefined }, "p-fin", TODAY));
+    ok(addBudgetLine(inc, { ...line, xiang: "12", mu: undefined }, "p-fin", TODAY));
+  });
+  it("lineLabel：舊資料（沒編號）只顯示名稱", () => {
+    expect(lineLabel({ ...seed.budget[0] }, seed.departments)).toBe(seed.budget[0].item);
   });
   it("addFund：成功（含專款）、保管人／科目不存在被擋", () => {
     const withLine = ok(addBudgetLine(withDept, line, "p-fin", TODAY));

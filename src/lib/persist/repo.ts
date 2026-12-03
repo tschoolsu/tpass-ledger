@@ -56,7 +56,7 @@ export async function loadState(db: Db, term: Term): Promise<LedgerState> {
   const [people, departments, funds, assets, custody, budget, amendments, entries, transfers, requests, claims] =
     await Promise.all([
       db.person.findMany({ select: { id: true, name: true, role: true }, orderBy: { name: "asc" } }),
-      db.department.findMany({ orderBy: [{ sort: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
+      db.department.findMany({ orderBy: [{ sort: "asc" }, { name: "asc" }], select: { id: true, name: true, code: true } }),
       db.fund.findMany({ orderBy: { id: "asc" } }),
       db.asset.findMany({ orderBy: { id: "asc" } }),
       db.custodyTransfer.findMany({ orderBy: { date: "asc" } }),
@@ -70,7 +70,7 @@ export async function loadState(db: Db, term: Term): Promise<LedgerState> {
   return {
     term,
     people: people as LedgerState["people"],
-    departments,
+    departments: departments.map((r) => clean(r)),
     funds: funds.map((r) => clean(r)),
     assets: assets.map((r) => clean(r)),
     custody: custody.map(({ targetKind, targetId, ...r }) =>

@@ -9,6 +9,7 @@ import type { Fund, FundKind } from "@/lib/ledger/types";
 import { FormPanel } from "@/components/ledger/form";
 import { AddFundForm } from "./fund-form";
 import { TransferForm } from "./transfer-form";
+import { lineLabel } from "@/lib/ledger/subjects";
 
 const KIND: Record<FundKind, { label: string; tone: "blue" | "green" | "orange" }> = {
   school_account: { label: "學校專戶", tone: "blue" },
@@ -20,7 +21,10 @@ function FundCard({ fund }: { fund: Fund }) {
   const { state, actor, person, today } = useLedger();
   const canTransfer = actor?.role === "finance" || actor?.id === fund.custodianId;
   const left = fund.deadline ? daysBetween(today, fund.deadline) : null;
-  const lineName = (id: string) => state.budget.find((l) => l.id === id)?.item ?? id;
+  const lineName = (id: string) => {
+    const l = state.budget.find((x) => x.id === id);
+    return l ? lineLabel(l, state.departments) : id;
+  };
 
   return (
     <Card id={fund.id} className="scroll-mt-32 space-y-3 p-4 target:ring-4 target:ring-primary">

@@ -6,6 +6,7 @@ import { useLedger } from "@/components/store";
 import { Money } from "@/components/ui";
 import type { Direction, ProofKind } from "@/lib/ledger/types";
 import { Field, FormError, PROOF_OPTIONS } from "./form";
+import { lineLabel } from "@/lib/ledger/subjects";
 
 export function EntryForm({ onDone }: { onDone: () => void }) {
   const { state, actor, run, pending, today } = useLedger();
@@ -77,7 +78,7 @@ export function EntryForm({ onDone }: { onDone: () => void }) {
           <option value="">預算外</option>
           {lines.map((l) => (
             <option key={l.id} value={l.id}>
-              {l.category}／{l.item}
+              {l.category}／{lineLabel(l, state.departments)}
             </option>
           ))}
         </Select>

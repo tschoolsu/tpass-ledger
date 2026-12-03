@@ -9,6 +9,7 @@ import { entryAmount, lineSummary } from "@/lib/ledger/compute";
 import { useLedger } from "@/components/store";
 import type { Entry } from "@/lib/ledger/types";
 import { PROOF_LABEL } from "./form";
+import { lineLabel } from "@/lib/ledger/subjects";
 
 function Proof({ e }: { e: Entry }) {
   if (e.proof === "none") return <Pill tone="rose">缺憑證</Pill>;
@@ -64,7 +65,7 @@ function LineRow({ lineId }: { lineId: string }) {
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
           <span className="min-w-0">
             <span className="block text-xs font-medium text-muted-foreground">{l.category}</span>
-            {l.item}
+            {lineLabel(l, state.departments)}
             {l.direction === "income" && <span className="ml-1.5 text-xs font-normal text-muted-foreground">收入</span>}
           </span>
         </span>

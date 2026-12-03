@@ -9,6 +9,7 @@ import { Field } from "@/components/ledger/form";
 import { SetupNeeded } from "@/components/setup-needed";
 import { ClaimForm } from "./claim-form";
 import { RequestForm } from "./request-form";
+import { lineLabel } from "@/lib/ledger/subjects";
 
 /** 先問金額與科目，再依金額自動分流到申請表或核銷表。 */
 export function NewDocument({ onDone }: { onDone: () => void }) {
@@ -35,7 +36,7 @@ export function NewDocument({ onDone }: { onDone: () => void }) {
             <option value="">選擇科目</option>
             {lines.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.category}／{l.item}
+                {l.category}／{lineLabel(l, state.departments)}
               </option>
             ))}
           </Select>

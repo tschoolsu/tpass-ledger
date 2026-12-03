@@ -5,25 +5,41 @@ import { Button, Input, Select } from "tpass-ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useLedger } from "@/components/store";
 import type { Direction } from "@/lib/ledger/types";
+import { SUBJECTS } from "@/lib/ledger/subjects";
 import { Field, FormError } from "./form";
 
 function AddDepartment() {
   const { run, pending } = useLedger();
   const [name, setName] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = await run("addDepartment", { name });
+    const err = await run("addDepartment", { name, code });
     setError(err);
-    if (!err) setName("");
+    if (!err) {
+      setName("");
+      setCode("");
+    }
   }
 
   return (
     <form onSubmit={submit} className="space-y-3">
       <h3 className="text-sm font-extrabold">新增部門</h3>
       <Field label="部門名稱" htmlFor="sp-dept">
-        <Input id="sp-dept" value={name} onChange={(e) => setName(e.target.value)} placeholder="例：秘書部" required />
+        <Input id="sp-dept" value={name} onChange={(e) => setName(e.target.value)} placeholder="例：數位部" required />
+      </Field>
+      <Field label="部門編號（科目的「款」）" htmlFor="sp-dept-code">
+        <Input
+          id="sp-dept-code"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          placeholder="例：22（常設 1X、任務 2X、獨立委員會 3X）"
+          inputMode="numeric"
+          pattern="\d{2}"
+          required
+        />
       </Field>
       <FormError msg={error} />
       <Button type="submit" size="sm" variant="primary" disabled={pending}>
@@ -36,9 +52,9 @@ function AddDepartment() {
 function AddBudgetLine() {
   const { state, run, pending } = useLedger();
   const [dept, setDept] = useState("");
-  const [category, setCategory] = useState("");
-  const [item, setItem] = useState("");
   const [direction, setDirection] = useState<Direction>("expense");
+  const [xiang, setXiang] = useState("");
+  const [mu, setMu] = useState("");
   const [planned, setPlanned] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -47,19 +63,22 @@ function AddBudgetLine() {
     return <p className="text-sm text-muted-foreground">先新增部門，才能新增預算科目。</p>;
   }
 
+  const groups = SUBJECTS[direction];
+  const children = groups.find((g) => g.code === xiang)?.children ?? [];
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const err = await run("addBudgetLine", {
       dept: dept || state.departments[0].id,
-      category,
-      item,
       direction,
+      xiang,
+      mu: mu || undefined,
       planned: Number(planned),
       note: note.trim() || undefined,
     });
     setError(err);
     if (!err) {
-      setItem("");
+      setMu("");
       setPlanned("");
       setNote("");
     }
@@ -68,26 +87,56 @@ function AddBudgetLine() {
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
       <h3 className="text-sm font-extrabold sm:col-span-2">新增預算科目</h3>
-      <Field label="部門" htmlFor="sp-line-dept">
+      <Field label="款（部門）" htmlFor="sp-line-dept">
         <Select id="sp-line-dept" value={dept || state.departments[0].id} onChange={(e) => setDept(e.target.value)}>
           {state.departments.map((d) => (
             <option key={d.id} value={d.id}>
-              {d.name}
+              {d.code ? `${d.name}（${d.code}）` : d.name}
             </option>
           ))}
         </Select>
       </Field>
       <Field label="收／支" htmlFor="sp-line-dir">
-        <Select id="sp-line-dir" value={direction} onChange={(e) => setDirection(e.target.value as Direction)}>
-          <option value="expense">支出</option>
-          <option value="income">收入</option>
+        <Select
+          id="sp-line-dir"
+          value={direction}
+          onChange={(e) => {
+            setDirection(e.target.value as Direction);
+            setXiang("");
+            setMu("");
+          }}
+        >
+          <option value="expense">歲出</option>
+          <option value="income">歲入</option>
         </Select>
       </Field>
-      <Field label="類別" htmlFor="sp-line-cat">
-        <Input id="sp-line-cat" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="例：活動支出費用" required />
+      <Field label="項" htmlFor="sp-line-xiang">
+        <Select
+          id="sp-line-xiang"
+          value={xiang}
+          onChange={(e) => {
+            setXiang(e.target.value);
+            setMu("");
+          }}
+          required
+        >
+          <option value="">請選擇</option>
+          {groups.map((g) => (
+            <option key={g.code} value={g.code}>
+              {g.name}（{g.code}）
+            </option>
+          ))}
+        </Select>
       </Field>
-      <Field label="款項" htmlFor="sp-line-item">
-        <Input id="sp-line-item" value={item} onChange={(e) => setItem(e.target.value)} placeholder="例：耶誕活動" required />
+      <Field label="目（選填）" htmlFor="sp-line-mu">
+        <Select id="sp-line-mu" value={mu} onChange={(e) => setMu(e.target.value)} disabled={children.length === 0}>
+          <option value="">{children.length === 0 ? "這個項沒有目" : "不分目"}</option>
+          {children.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}（{c.code}）
+            </option>
+          ))}
+        </Select>
       </Field>
       <Field label="期初金額（元）" htmlFor="sp-line-planned">
         <Input id="sp-line-planned" type="number" min={0} step={1} inputMode="numeric" value={planned} onChange={(e) => setPlanned(e.target.value)} required />
@@ -120,7 +169,7 @@ export function SetupPanel() {
       {open && (
         <div className="mt-4 space-y-6">
           <p className="text-xs text-muted-foreground">
-            依序：新增部門 → 新增預算科目（期初金額是會員大會通過的數字）→ 到保管頁新增存放位置 → 記一筆「上屆餘款」收入。
+            依序：新增部門（含編號）→ 新增預算科目（項必填、目選填）（期初金額是會員大會通過的數字）→ 到保管頁新增存放位置 → 記一筆「上屆餘款」收入。
           </p>
           <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
             <AddDepartment />

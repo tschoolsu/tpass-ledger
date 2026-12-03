@@ -44,6 +44,7 @@ model Term {
 model Department {
   id   String @id
   name String
+  code String?
   sort Int    @default(0)
 }
 
@@ -106,10 +107,11 @@ model BudgetLine {
   termId    String
   term      Term    @relation(fields: [termId], references: [id])
   dept      String
-  category  String
-  item      String
-  direction String // income | expense
-  planned   Int
+  category    String // 項名稱
+  item        String? // 目名稱（選填）
+  subjectCode String? // 項或目編號，見 src/lib/ledger/subjects.ts
+  direction   String // income | expense
+  planned     Int
   note      String?
 
   amendments BudgetAmendment[]

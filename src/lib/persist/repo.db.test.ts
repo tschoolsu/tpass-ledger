@@ -68,13 +68,13 @@ describe.skipIf(!hasDb)("persist round-trip（真實資料庫）", () => {
             return reloaded;
           };
 
-          state = await step("addDepartment", fin.id, { name: "秘書部" });
+          state = await step("addDepartment", fin.id, { name: "秘書部", code: "11" });
           const dept = state.departments[0].id;
           state = await step("addBudgetLine", fin.id, {
-            dept, category: "雜支", item: "文具", direction: "expense", planned: 5000, note: "備註",
+            dept, direction: "expense", xiang: "11", mu: "1112", planned: 5000, note: "備註",
           });
           state = await step("addBudgetLine", fin.id, {
-            dept, category: "會費", item: "會費收入", direction: "income", planned: 20000,
+            dept, direction: "income", xiang: "12", planned: 20000,
           });
           const expenseLine = state.budget.find((l) => l.direction === "expense")!;
           const incomeLine = state.budget.find((l) => l.direction === "income")!;

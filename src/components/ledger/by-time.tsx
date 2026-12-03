@@ -8,6 +8,7 @@ import { runningLedger } from "@/lib/ledger/compute";
 import { useLedger } from "@/components/store";
 import type { Direction } from "@/lib/ledger/types";
 import { PROOF_LABEL } from "./form";
+import { lineLabel } from "@/lib/ledger/subjects";
 
 export function ByTime() {
   const { state, person } = useLedger();
@@ -18,7 +19,10 @@ export function ByTime() {
     direction: (direction || undefined) as Direction | undefined,
   });
   const fundName = (id: string) => state.funds.find((f) => f.id === id)?.name ?? id;
-  const lineName = (id: string) => state.budget.find((l) => l.id === id)?.item ?? id;
+  const lineName = (id: string) => {
+    const l = state.budget.find((x) => x.id === id);
+    return l ? lineLabel(l, state.departments) : id;
+  };
 
   return (
     <>

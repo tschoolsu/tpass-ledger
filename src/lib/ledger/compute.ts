@@ -10,6 +10,7 @@ import type {
   Money,
   SpendRequest,
 } from "./types";
+import { lineLabel } from "./subjects";
 
 export const CLAIM_REVIEW_DAYS = 5;
 export const DEADLINE_WARN_DAYS = 60;
@@ -244,7 +245,7 @@ export function alerts(state: LedgerState, today: ISODate): Alert[] {
       out.push({
         level: "danger",
         kind: "over_budget",
-        message: `「${l.item}」支出超過預算 ${yuan(s.actual - s.budget)}（預算 ${yuan(s.budget)}，已用 ${yuan(s.actual)}）`,
+        message: `「${lineLabel(l, state.departments)}」支出超過預算 ${yuan(s.actual - s.budget)}（預算 ${yuan(s.budget)}，已用 ${yuan(s.actual)}）`,
         href: `/ledger`,
       });
     }
@@ -528,7 +529,10 @@ export function todoFor(
   const nameOf = (id: string) =>
     state.people.find((p) => p.id === id)?.name ?? "未知";
   const itemOf = (lineId: string) =>
-    state.budget.find((l) => l.id === lineId)?.item ?? "未分類";
+    {
+    const l = state.budget.find((x) => x.id === lineId);
+    return l ? lineLabel(l, state.departments) : "未分類";
+  };
   const isReviewer = me.role === "finance" || me.role === "officer";
   const out: Todo[] = [];
 

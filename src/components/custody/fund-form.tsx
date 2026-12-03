@@ -5,6 +5,7 @@ import { Button, Input, Select } from "tpass-ui";
 import { useLedger } from "@/components/store";
 import type { FundKind } from "@/lib/ledger/types";
 import { Field, FormError } from "@/components/ledger/form";
+import { lineLabel } from "@/lib/ledger/subjects";
 
 const KINDS: [FundKind, string][] = [
   ["school_account", "學校專戶"],
@@ -68,7 +69,7 @@ export function AddFundForm({ onDone }: { onDone: () => void }) {
             {state.budget.map((l) => (
               <label key={l.id} className="flex items-center gap-2 text-sm">
                 <input type="checkbox" className="h-4 w-4 accent-primary" checked={lines.includes(l.id)} onChange={() => toggle(l.id)} />
-                {l.category}／{l.item}
+                {l.category}／{lineLabel(l, state.departments)}
               </label>
             ))}
           </fieldset>

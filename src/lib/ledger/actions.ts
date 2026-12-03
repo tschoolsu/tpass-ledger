@@ -1,5 +1,6 @@
 // 狀態變更：純函式、immutable。回傳 { state } 或 { error }。
 import { canPayout, canReview, claimTotal, custodyOf, fundBalance, needsRequest } from "./compute";
+import { resolveSubject } from "./subjects";
 import type {
   Asset,
   AssetStatus,
@@ -577,17 +578,20 @@ const FUND_KINDS: FundKind[] = ["school_account", "cash", "grant"];
 
 export function addDepartment(
   state: LedgerState,
-  input: { name: string },
+  input: { name: string; code: string },
   actorId: string,
   _today: ISODate,
 ): ActionResult {
   const a = financeOnly(state, actorId);
   if ("error" in a) return a;
   const name = input.name.trim();
+  const code = (input.code ?? "").trim();
   if (!name) return fail("部門名稱不能空白");
+  if (!/^\d{2}$/.test(code)) return fail("部門編號要是兩位數字，例：11、22");
   if (state.departments.some((d) => d.name === name)) return fail("已有同名的部門");
+  if (state.departments.some((d) => d.code === code)) return fail("已有相同編號的部門");
   return {
-    state: { ...state, departments: [...state.departments, { id: uuid(), name }] },
+    state: { ...state, departments: [...state.departments, { id: uuid(), name, code }] },
   };
 }
 
@@ -595,9 +599,9 @@ export function addBudgetLine(
   state: LedgerState,
   input: {
     dept: string;
-    category: string;
-    item: string;
     direction: Direction;
+    xiang: string; // 項編號（必填），見 subjects.ts
+    mu?: string; // 目編號（選填）
     planned: Money;
     note?: string;
   },
@@ -607,22 +611,21 @@ export function addBudgetLine(
   const a = financeOnly(state, actorId);
   if ("error" in a) return a;
   if (!state.departments.some((d) => d.id === input.dept)) return fail("找不到部門");
-  const category = input.category.trim();
-  const item = input.item.trim();
-  if (!category) return fail("類別不能空白");
-  if (!item) return fail("款項不能空白");
   if (input.direction !== "income" && input.direction !== "expense") {
     return fail("收支方向不正確");
   }
+  const subject = resolveSubject(input.direction, input.xiang, input.mu || undefined);
+  if (!subject) return fail("找不到這個項／目，請從會計科目編號表選");
   if (!validMoney(input.planned)) return fail("預算必須是非負整數");
+  const subjectCode = subject.leaf?.code ?? subject.group.code;
   const dup = state.budget.some(
     (l) =>
       l.termId === state.term.id &&
       l.dept === input.dept &&
-      l.category === category &&
-      l.item === item,
+      l.direction === input.direction &&
+      l.subjectCode === subjectCode,
   );
-  if (dup) return fail("這個學期同部門已有相同類別與款項的預算科目");
+  if (dup) return fail("這個學期同部門已有相同科目的預算");
   return {
     state: {
       ...state,
@@ -632,8 +635,9 @@ export function addBudgetLine(
           id: uuid(),
           termId: state.term.id,
           dept: input.dept,
-          category,
-          item,
+          category: subject.group.name,
+          item: subject.leaf?.name,
+          subjectCode,
           direction: input.direction,
           planned: input.planned,
           note: input.note?.trim() || undefined,
