@@ -587,11 +587,39 @@ export function addDepartment(
   const name = input.name.trim();
   const code = (input.code ?? "").trim();
   if (!name) return fail("部門名稱不能空白");
-  if (!/^\d{2}$/.test(code)) return fail("部門編號要是兩位數字，例：11、22");
   if (state.departments.some((d) => d.name === name)) return fail("已有同名的部門");
-  if (state.departments.some((d) => d.code === code)) return fail("已有相同編號的部門");
+  const codeErr = checkDeptCode(state, code);
+  if (codeErr) return fail(codeErr);
   return {
     state: { ...state, departments: [...state.departments, { id: uuid(), name, code }] },
+  };
+}
+
+/** 部門編號：兩位數字、全會唯一（自己除外）。回傳錯誤訊息或 null。 */
+function checkDeptCode(state: LedgerState, code: string, selfId?: string): string | null {
+  if (!/^\d{2}$/.test(code)) return "部門編號要是兩位數字，例：11、22";
+  if (state.departments.some((d) => d.code === code && d.id !== selfId)) return "已有相同編號的部門";
+  return null;
+}
+
+/** 補填或修改部門編號（舊部門沒有編號，科目就組不出完整編號）。 */
+export function setDepartmentCode(
+  state: LedgerState,
+  input: { deptId: string; code: string },
+  actorId: string,
+  _today: ISODate,
+): ActionResult {
+  const a = financeOnly(state, actorId);
+  if ("error" in a) return a;
+  if (!state.departments.some((d) => d.id === input.deptId)) return fail("找不到部門");
+  const code = (input.code ?? "").trim();
+  const codeErr = checkDeptCode(state, code, input.deptId);
+  if (codeErr) return fail(codeErr);
+  return {
+    state: {
+      ...state,
+      departments: state.departments.map((d) => (d.id === input.deptId ? { ...d, code } : d)),
+    },
   };
 }
 
@@ -701,6 +729,7 @@ export const ACTIONS = {
   reviewClaim,
   disburseClaim,
   addDepartment,
+  setDepartmentCode,
   addBudgetLine,
   addFund,
 } as const;

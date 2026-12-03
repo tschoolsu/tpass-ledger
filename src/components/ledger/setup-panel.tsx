@@ -49,6 +49,57 @@ function AddDepartment() {
   );
 }
 
+function DepartmentCodeRow({ id, name, code }: { id: string; name: string; code?: string }) {
+  const { run, pending } = useLedger();
+  const [value, setValue] = useState(code ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const dirty = value.trim() !== (code ?? "");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(await run("setDepartmentCode", { deptId: id, code: value }));
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-1">
+      <div className="flex items-center gap-2">
+        <label htmlFor={`sp-code-${id}`} className="min-w-0 flex-1 truncate text-sm font-bold">
+          {name}
+          {!code && <span className="ml-1 text-xs font-medium text-destructive">未填編號</span>}
+        </label>
+        <Input
+          id={`sp-code-${id}`}
+          className="w-16"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          inputMode="numeric"
+          pattern="\d{2}"
+          placeholder="22"
+          required
+        />
+        <Button type="submit" size="sm" disabled={pending || !dirty}>
+          儲存
+        </Button>
+      </div>
+      <FormError msg={error} />
+    </form>
+  );
+}
+
+/** 部門編號（科目的「款」）：補舊部門的編號或修改。 */
+function DepartmentCodes() {
+  const { state } = useLedger();
+  if (state.departments.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-extrabold">部門編號</h3>
+      {state.departments.map((d) => (
+        <DepartmentCodeRow key={`${d.id}:${d.code ?? ""}`} id={d.id} name={d.name} code={d.code} />
+      ))}
+    </div>
+  );
+}
+
 function AddBudgetLine() {
   const { state, run, pending } = useLedger();
   const [dept, setDept] = useState("");
@@ -172,7 +223,10 @@ export function SetupPanel() {
             依序：新增部門（含編號）→ 新增預算科目（項必填、目選填）（期初金額是會員大會通過的數字）→ 到保管頁新增存放位置 → 記一筆「上屆餘款」收入。
           </p>
           <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
-            <AddDepartment />
+            <div className="space-y-6">
+              <AddDepartment />
+              <DepartmentCodes />
+            </div>
             <AddBudgetLine />
           </div>
         </div>

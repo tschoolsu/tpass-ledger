@@ -70,6 +70,7 @@ describe.skipIf(!hasDb)("persist round-trip（真實資料庫）", () => {
 
           state = await step("addDepartment", fin.id, { name: "秘書部", code: "11" });
           const dept = state.departments[0].id;
+          state = await step("setDepartmentCode", fin.id, { deptId: dept, code: "21" });
           state = await step("addBudgetLine", fin.id, {
             dept, direction: "expense", xiang: "11", mu: "1112", planned: 5000, note: "備註",
           });
@@ -101,7 +102,7 @@ describe.skipIf(!hasDb)("persist round-trip（真實資料庫）", () => {
     } catch (e) {
       if (!(e instanceof Rollback)) throw e;
     }
-    expect(steps).toHaveLength(8);
+    expect(steps).toHaveLength(9);
     // 確認真的 rollback
     expect(await prisma.term.findUnique({ where: { id: term.id } })).toBeNull();
     await prisma.$disconnect();

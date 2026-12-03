@@ -3,6 +3,7 @@ import { lineLabel } from "./subjects";
 import {
   addBudgetLine,
   addDepartment,
+  setDepartmentCode,
   addEntry,
   addFund,
   addTransfer,
@@ -388,6 +389,16 @@ describe("期初設定", () => {
     expect(err(addDepartment(s, { name: "  ", code: "13" }, "p-fin", TODAY))).toBeTruthy();
     expect(err(addDepartment(s, { name: "公關部", code: "13" }, "p-m1", TODAY))).toMatch(/財務/);
   });
+  it("setDepartmentCode：補舊部門編號、改編號，重複／格式／非財務被擋", () => {
+    const legacy = { ...empty, departments: [{ id: "d-old", name: "會本部" }, { id: "d-x", name: "學權部", code: "12" }] };
+    const s = ok(setDepartmentCode(legacy, { deptId: "d-old", code: " 11 " }, "p-fin", TODAY));
+    expect(s.departments[0]).toEqual({ id: "d-old", name: "會本部", code: "11" });
+    ok(setDepartmentCode(s, { deptId: "d-old", code: "11" }, "p-fin", TODAY)); // 存回原值不算重複
+    expect(err(setDepartmentCode(s, { deptId: "d-old", code: "12" }, "p-fin", TODAY))).toMatch(/相同編號/);
+    expect(err(setDepartmentCode(s, { deptId: "d-old", code: "abc" }, "p-fin", TODAY))).toMatch(/兩位數字/);
+    expect(err(setDepartmentCode(s, { deptId: "ghost", code: "13" }, "p-fin", TODAY))).toMatch(/部門/);
+    expect(err(setDepartmentCode(s, { deptId: "d-old", code: "13" }, "p-m1", TODAY))).toMatch(/財務/);
+  });
   const withDept = ok(addDepartment(empty, { name: "數位部", code: "22" }, "p-fin", TODAY));
   const deptId = withDept.departments[0].id;
   const line = { dept: deptId, direction: "expense" as const, xiang: "12", mu: "1216", planned: 1500 };
@@ -440,7 +451,7 @@ describe("期初設定", () => {
 describe("ACTIONS 登錄表", () => {
   it("涵蓋所有 action", async () => {
     const { ACTIONS } = await import("./actions");
-    expect(Object.keys(ACTIONS)).toHaveLength(15);
+    expect(Object.keys(ACTIONS)).toHaveLength(16);
     expect(ACTIONS.addFund).toBe(addFund);
   });
 });
